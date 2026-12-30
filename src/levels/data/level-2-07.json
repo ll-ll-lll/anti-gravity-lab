@@ -3,48 +3,58 @@
   "chapter": 2,
   "index": 7,
   "name": "磁力工坊",
-  "subtitle": "加速带冲入反重力力场，借惯性飞越天花板脆晶廊道",
+  "subtitle": "3 重反重力力场衔接加速带与脆晶廊道，在失重惯性中穿刺避障",
   "tileSize": 40,
-  "widthCols": 86,
+  "widthCols": 92,
   "heightRows": 18,
-  "targetTime": 12.2,
+  "targetTime": 12.4,
   "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
-  "goal": { "col": 83, "row": 13, "w": 2, "h": 4 },
+  "goal": { "col": 89, "row": 13, "w": 2, "h": 4 },
   "solids": [
     { "col": 0, "row": 0, "w": 1, "h": 18 },
-    { "col": 85, "row": 0, "w": 1, "h": 18 },
+    { "col": 91, "row": 0, "w": 1, "h": 18 },
 
-    { "col": 1, "row": 0, "w": 26, "h": 1 },
-    { "col": 39, "row": 0, "w": 46, "h": 1 },
+    { "col": 1, "row": 0, "w": 24, "h": 1 },
+    { "col": 37, "row": 0, "w": 26, "h": 1 },
+    { "col": 75, "row": 0, "w": 16, "h": 1 },
 
-    { "col": 1, "row": 17, "w": 11, "h": 1 },
-    { "col": 20, "row": 17, "w": 26, "h": 1 },
-    { "col": 54, "row": 17, "w": 8, "h": 1 },
-    { "col": 76, "row": 17, "w": 9, "h": 1 }
+    { "col": 1, "row": 17, "w": 10, "h": 1 },
+    { "col": 19, "row": 17, "w": 27, "h": 1 },
+    { "col": 54, "row": 17, "w": 15, "h": 1 },
+    { "col": 80, "row": 17, "w": 11, "h": 1 },
+
+    { "col": 58, "row": 9, "w": 6, "h": 1 }
   ],
   "spikes": [
-    { "col": 28, "row": 16, "dir": "up", "count": 6 },
-    { "col": 56, "row": 16, "dir": "up", "count": 3 },
-    { "col": 70, "row": 1, "dir": "down", "count": 4 }
+    { "col": 16, "row": 1, "dir": "down", "count": 4 },
+    { "col": 26, "row": 16, "dir": "up", "count": 7 },
+    { "col": 54, "row": 16, "dir": "up", "count": 3 },
+    { "col": 65, "row": 16, "dir": "up", "count": 3 },
+    { "col": 77, "row": 1, "dir": "down", "count": 5 }
   ],
   "cores": [
-    { "id": "c1", "col": 33.0, "row": 1.6 },
-    { "id": "c2", "col": 50.5, "row": 16.3 },
-    { "id": "c3", "col": 73.0, "row": 16.3 }
+    { "id": "c1", "col": 31.0, "row": 1.6 },
+    { "id": "c2", "col": 61.0, "row": 8.5 },
+    { "id": "c3", "col": 77.5, "row": 16.3 }
   ],
   "gravityFields": [
-    { "id": "gf1", "col": 22, "row": 12, "w": 2, "h": 5 },
-    { "id": "gf2", "col": 40, "row": 1, "w": 2, "h": 6 }
+    { "id": "gf1", "col": 20, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf2", "col": 38, "row": 1, "w": 2, "h": 6 },
+    { "id": "gf3", "col": 65, "row": 1, "w": 2, "h": 6 }
   ],
   "conveyors": [
-    { "id": "cv1", "col": 12, "row": 17, "w": 8, "h": 1, "speedDelta": 130 },
-    { "id": "cv2", "col": 46, "row": 17, "w": 8, "h": 1, "speedDelta": -90 },
-    { "id": "cv3", "col": 62, "row": 17, "w": 8, "h": 1, "speedDelta": 140 }
+    { "id": "cv1", "col": 11, "row": 17, "w": 8, "h": 1, "speedDelta": 145 },
+    { "id": "cv2", "col": 46, "row": 17, "w": 8, "h": 1, "speedDelta": -100 },
+    { "id": "cv3", "col": 69, "row": 17, "w": 6, "h": 1, "speedDelta": 150 }
   ],
   "fragileFloors": [
-    { "id": "ff1", "col": 27, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff2", "col": 31, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff3", "col": 35, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff4", "col": 70, "row": 17, "w": 6, "h": 1, "breakDelay": 0.8 }
+    { "id": "ff1", "col": 25, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
+    { "id": "ff2", "col": 29, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
+    { "id": "ff3", "col": 33, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
+    { "id": "ff4", "col": 75, "row": 17, "w": 5, "h": 1, "breakDelay": 0.8 }
+  ],
+  "drones": [
+    { "id": "dr1", "col": 45, "row": 3, "rangeRows": 11, "speed": 2.0, "phaseOffset": 1.1 },
+    { "id": "dr2", "col": 72, "row": 3, "rangeRows": 11, "speed": 2.0, "phaseOffset": 2.7 }
   ]
 }

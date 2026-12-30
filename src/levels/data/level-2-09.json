@@ -3,51 +3,282 @@
   "chapter": 2,
   "index": 9,
   "name": "崩塌反应桥",
-  "subtitle": "脆晶跨桥、悬浮升降台与闪烁激光协同的高压车间",
+  "subtitle": "连环脆晶桥、往返悬浮台与激光无人机协同的高压反应通道",
   "tileSize": 40,
-  "widthCols": 90,
+  "widthCols": 96,
   "heightRows": 18,
-  "targetTime": 13.8,
-  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
-  "goal": { "col": 87, "row": 13, "w": 2, "h": 4 },
+  "targetTime": 13.6,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 93,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
   "solids": [
-    { "col": 0, "row": 0, "w": 1, "h": 18 },
-    { "col": 89, "row": 0, "w": 1, "h": 18 },
-
-    { "col": 1, "row": 0, "w": 46, "h": 1 },
-    { "col": 59, "row": 0, "w": 30, "h": 1 },
-
-    { "col": 1, "row": 17, "w": 14, "h": 1 },
-    { "col": 25, "row": 17, "w": 9, "h": 1 },
-    { "col": 45, "row": 17, "w": 16, "h": 1 },
-    { "col": 70, "row": 17, "w": 19, "h": 1 }
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 95,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 46,
+      "h": 1
+    },
+    {
+      "col": 60,
+      "row": 0,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 83,
+      "row": 0,
+      "w": 12,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 13,
+      "h": 1
+    },
+    {
+      "col": 24,
+      "row": 17,
+      "w": 10,
+      "h": 1
+    },
+    {
+      "col": 45,
+      "row": 17,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 71,
+      "row": 17,
+      "w": 11,
+      "h": 1
+    },
+    {
+      "col": 87,
+      "row": 17,
+      "w": 8,
+      "h": 1
+    }
   ],
   "spikes": [
-    { "col": 18, "row": 1, "dir": "down", "count": 5 },
-    { "col": 49, "row": 16, "dir": "up", "count": 6 }
+    {
+      "col": 17,
+      "row": 1,
+      "dir": "down",
+      "count": 5
+    },
+    {
+      "col": 29,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 49,
+      "row": 16,
+      "dir": "up",
+      "count": 6
+    },
+    {
+      "col": 68,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    },
+    {
+      "col": 77,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    }
   ],
   "cores": [
-    { "id": "c1", "col": 20.0, "row": 16.3 },
-    { "id": "c2", "col": 53.0, "row": 1.6 },
-    { "id": "c3", "col": 78.0, "row": 16.3 }
+    {
+      "id": "c1",
+      "col": 19.5,
+      "row": 16.3
+    },
+    {
+      "id": "c2",
+      "col": 53.5,
+      "row": 1.6
+    },
+    {
+      "id": "c3",
+      "col": 87.0,
+      "row": 16.3
+    }
   ],
   "lasers": [
-    { "id": "l1", "col": 29, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.8, "offDuration": 1.5, "phaseOffset": 1.0 },
-    { "id": "l2", "col": 81, "row": 1, "orientation": "vertical", "length": 9, "mode": "blink", "onDuration": 0.8, "offDuration": 1.5, "phaseOffset": 0.3 }
+    {
+      "id": "l1",
+      "col": 31,
+      "row": 1,
+      "orientation": "vertical",
+      "length": 8,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.4,
+      "phaseOffset": 0.1
+    },
+    {
+      "id": "l2",
+      "col": 61,
+      "row": 9,
+      "orientation": "vertical",
+      "length": 8,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.4,
+      "phaseOffset": 0.0
+    },
+    {
+      "id": "l3",
+      "col": 81,
+      "row": 1,
+      "orientation": "vertical",
+      "length": 9,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.4,
+      "phaseOffset": 0.2
+    }
   ],
   "movingPlatforms": [
-    { "id": "mp1", "col": 35, "row": 11, "w": 6, "h": 1, "axis": "x", "rangeCols": 4, "speed": 1.7, "phaseOffset": 0.2 },
-    { "id": "mp2", "col": 62, "row": 9, "w": 7, "h": 1, "axis": "y", "rangeCols": 3, "speed": 1.7, "phaseOffset": 0.9 }
+    {
+      "id": "mp1",
+      "col": 35,
+      "row": 11,
+      "w": 8,
+      "h": 1,
+      "axis": "x",
+      "rangeCols": 3,
+      "speed": 1.8,
+      "phaseOffset": 0.2
+    },
+    {
+      "id": "mp2",
+      "col": 62,
+      "row": 9,
+      "w": 8,
+      "h": 1,
+      "axis": "y",
+      "rangeCols": 3,
+      "speed": 1.8,
+      "phaseOffset": 0.9
+    }
   ],
   "fragileFloors": [
-    { "id": "ff1", "col": 15, "row": 17, "w": 5, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff2", "col": 20, "row": 17, "w": 5, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff3", "col": 47, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff4", "col": 51, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff5", "col": 55, "row": 0, "w": 4, "h": 1, "breakDelay": 0.8 }
+    {
+      "id": "ff1",
+      "col": 14,
+      "row": 17,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff2",
+      "col": 19,
+      "row": 17,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff3",
+      "col": 47,
+      "row": 0,
+      "w": 4,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff4",
+      "col": 51,
+      "row": 0,
+      "w": 4,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff5",
+      "col": 55,
+      "row": 0,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff6",
+      "col": 74,
+      "row": 0,
+      "w": 4,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff7",
+      "col": 78,
+      "row": 0,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.8
+    },
+    {
+      "id": "ff8",
+      "col": 82,
+      "row": 17,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.8
+    }
   ],
   "drones": [
-    { "id": "dr1", "col": 44, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 2.2 },
-    { "id": "dr2", "col": 74, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 0.7 }
+    {
+      "id": "dr1",
+      "col": 25,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.1,
+      "phaseOffset": 0.6
+    },
+    {
+      "id": "dr2",
+      "col": 44,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.2,
+      "phaseOffset": 2.3
+    },
+    {
+      "id": "dr4",
+      "col": 89,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.1,
+      "phaseOffset": 2.4
+    }
   ]
 }

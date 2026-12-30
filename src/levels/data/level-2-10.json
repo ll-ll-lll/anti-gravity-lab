@@ -3,62 +3,73 @@
   "chapter": 2,
   "index": 10,
   "name": "第二区核心",
-  "subtitle": "工业传导工坊终章：全动力学机关连续综合考验",
+  "subtitle": "工业传导工坊终章：全 8 类机关高速连续压迫的终极工坊试炼",
   "tileSize": 40,
-  "widthCols": 94,
+  "widthCols": 100,
   "heightRows": 18,
-  "targetTime": 14.2,
+  "targetTime": 14.0,
   "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
-  "goal": { "col": 91, "row": 13, "w": 2, "h": 4 },
+  "goal": { "col": 97, "row": 13, "w": 2, "h": 4 },
   "solids": [
     { "col": 0, "row": 0, "w": 1, "h": 18 },
-    { "col": 93, "row": 0, "w": 1, "h": 18 },
+    { "col": 99, "row": 0, "w": 1, "h": 18 },
 
     { "col": 1, "row": 0, "w": 49, "h": 1 },
-    { "col": 58, "row": 0, "w": 35, "h": 1 },
+    { "col": 57, "row": 0, "w": 15, "h": 1 },
+    { "col": 82, "row": 0, "w": 17, "h": 1 },
 
-    { "col": 1, "row": 17, "w": 11, "h": 1 },
-    { "col": 25, "row": 17, "w": 34, "h": 1 },
-    { "col": 69, "row": 17, "w": 2, "h": 1 },
-    { "col": 83, "row": 17, "w": 10, "h": 1 },
+    { "col": 1, "row": 17, "w": 10, "h": 1 },
+    { "col": 24, "row": 17, "w": 34, "h": 1 },
+    { "col": 69, "row": 17, "w": 7, "h": 1 },
+    { "col": 90, "row": 17, "w": 9, "h": 1 },
 
-    { "col": 42, "row": 6, "w": 1, "h": 11 }
+    { "col": 41, "row": 6, "w": 1, "h": 11 },
+    { "col": 75, "row": 1, "w": 1, "h": 11 }
   ],
   "spikes": [
-    { "col": 36, "row": 16, "dir": "up", "count": 4 },
-    { "col": 78, "row": 1, "dir": "down", "count": 5 }
+    { "col": 17, "row": 1, "dir": "down", "count": 5 },
+    { "col": 35, "row": 16, "dir": "up", "count": 5 },
+    { "col": 50, "row": 16, "dir": "up", "count": 5 },
+    { "col": 62, "row": 1, "dir": "down", "count": 4 },
+    { "col": 84, "row": 1, "dir": "down", "count": 5 }
   ],
   "cores": [
-    { "id": "c1", "col": 22.5, "row": 16.3 },
-    { "id": "c2", "col": 53.5, "row": 1.6 },
-    { "id": "c3", "col": 80.5, "row": 16.3 }
+    { "id": "c1", "col": 21.5, "row": 16.3 },
+    { "id": "c2", "col": 53.0, "row": 1.6 },
+    { "id": "c3", "col": 86.5, "row": 16.3 }
   ],
   "doors": [
-    { "id": "d1", "col": 42, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 15 }
+    { "id": "d1", "col": 41, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 15 },
+    { "id": "d2", "col": 75, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 15 }
   ],
   "switches": [
-    { "id": "s1", "col": 28, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" }
+    { "id": "s1", "col": 27, "row": 16, "targetDoorId": "d1", "mode": "timed", "duration": 2.7, "side": "floor" },
+    { "id": "s2", "col": 53, "row": 1, "targetDoorId": "d2", "mode": "timed", "duration": 3.5, "side": "ceiling" }
   ],
   "gravityFields": [
-    { "id": "gf1", "col": 32, "row": 12, "w": 2, "h": 5 }
+    { "id": "gf1", "col": 31, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf2", "col": 58, "row": 1, "w": 2, "h": 6 }
   ],
   "lasers": [
-    { "id": "l1", "col": 66, "row": 1, "orientation": "vertical", "length": 5, "mode": "blink", "onDuration": 0.7, "offDuration": 1.8, "phaseOffset": 1.0 }
+    { "id": "l1", "col": 37, "row": 1, "orientation": "vertical", "length": 7, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 1.1 },
+    { "id": "l2", "col": 69, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 0.4 },
+    { "id": "l3", "col": 92, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 0.9 }
   ],
   "conveyors": [
-    { "id": "cv1", "col": 12, "row": 17, "w": 8, "h": 1, "speedDelta": 130 },
-    { "id": "cv2", "col": 50, "row": 0, "w": 8, "h": 1, "speedDelta": -90 },
-    { "id": "cv3", "col": 71, "row": 17, "w": 7, "h": 1, "speedDelta": 140 }
+    { "id": "cv1", "col": 11, "row": 17, "w": 7, "h": 1, "speedDelta": 145 },
+    { "id": "cv2", "col": 50, "row": 0, "w": 7, "h": 1, "speedDelta": -95 },
+    { "id": "cv3", "col": 76, "row": 17, "w": 8, "h": 1, "speedDelta": 150 }
   ],
   "movingPlatforms": [
-    { "id": "mp1", "col": 60, "row": 10, "w": 8, "h": 1, "axis": "y", "rangeCols": 3, "speed": 1.6, "phaseOffset": 0.6 }
+    { "id": "mp1", "col": 60, "row": 10, "w": 8, "h": 1, "axis": "y", "rangeCols": 3, "speed": 1.8, "phaseOffset": 0.7 }
   ],
   "fragileFloors": [
-    { "id": "ff1", "col": 20, "row": 17, "w": 5, "h": 1, "breakDelay": 0.8 },
-    { "id": "ff2", "col": 78, "row": 17, "w": 5, "h": 1, "breakDelay": 0.8 }
+    { "id": "ff1", "col": 18, "row": 17, "w": 6, "h": 1, "breakDelay": 0.8 },
+    { "id": "ff2", "col": 84, "row": 17, "w": 6, "h": 1, "breakDelay": 0.8 }
   ],
   "drones": [
-    { "id": "dr1", "col": 47, "row": 2, "rangeRows": 11, "speed": 1.8, "phaseOffset": 0.5 },
-    { "id": "dr2", "col": 86, "row": 2, "rangeRows": 11, "speed": 1.8, "phaseOffset": 2.4 }
+    { "id": "dr1", "col": 46, "row": 2, "rangeRows": 11, "speed": 2.3, "phaseOffset": 0.5 },
+    { "id": "dr2", "col": 72, "row": 2, "rangeRows": 11, "speed": 2.3, "phaseOffset": 2.5 },
+    { "id": "dr3", "col": 93, "row": 2, "rangeRows": 11, "speed": 2.2, "phaseOffset": 1.0 }
   ]
 }

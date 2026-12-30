@@ -3,35 +3,154 @@
   "chapter": 2,
   "index": 2,
   "name": "悬浮升降机",
-  "subtitle": "借助水平与垂直往返的悬浮平台跨越深渊工坊",
+  "subtitle": "上下断层全面开放，必须精准借力往返悬浮台与升降机跨越深渊",
   "tileSize": 40,
-  "widthCols": 78,
+  "widthCols": 88,
   "heightRows": 18,
-  "targetTime": 11.6,
-  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
-  "goal": { "col": 75, "row": 13, "w": 2, "h": 4 },
+  "targetTime": 12.2,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 85,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
   "solids": [
-    { "col": 0, "row": 0, "w": 1, "h": 18 },
-    { "col": 77, "row": 0, "w": 1, "h": 18 },
-
-    { "col": 1, "row": 0, "w": 76, "h": 1 },
-
-    { "col": 1, "row": 17, "w": 16, "h": 1 },
-    { "col": 31, "row": 17, "w": 10, "h": 1 },
-    { "col": 50, "row": 17, "w": 27, "h": 1 }
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 87,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 29,
+      "h": 1
+    },
+    {
+      "col": 34,
+      "row": 0,
+      "w": 18,
+      "h": 1
+    },
+    {
+      "col": 64,
+      "row": 0,
+      "w": 23,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 15,
+      "h": 1
+    },
+    {
+      "col": 34,
+      "row": 17,
+      "w": 12,
+      "h": 1
+    },
+    {
+      "col": 59,
+      "row": 17,
+      "w": 10,
+      "h": 1
+    },
+    {
+      "col": 78,
+      "row": 17,
+      "w": 9,
+      "h": 1
+    }
   ],
   "spikes": [
-    { "col": 34, "row": 1, "dir": "down", "count": 4 },
-    { "col": 60, "row": 16, "dir": "up", "count": 4 }
+    {
+      "col": 14,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 44,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 65,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 75,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    }
   ],
   "cores": [
-    { "id": "c1", "col": 22.0, "row": 1.6 },
-    { "id": "c2", "col": 44.5, "row": 9.8 },
-    { "id": "c3", "col": 62.5, "row": 1.6 }
+    {
+      "id": "c1",
+      "col": 21.5,
+      "row": 1.6
+    },
+    {
+      "id": "c2",
+      "col": 54.0,
+      "row": 8.4
+    },
+    {
+      "id": "c3",
+      "col": 71.0,
+      "row": 1.6
+    }
   ],
   "movingPlatforms": [
-    { "id": "mp1", "col": 18, "row": 12, "w": 6, "h": 1, "axis": "x", "rangeCols": 4, "speed": 1.6, "phaseOffset": 0.4 },
-    { "id": "mp2", "col": 40, "row": 8, "w": 9, "h": 1, "axis": "y", "rangeCols": 4, "speed": 1.6, "phaseOffset": 1.0 },
-    { "id": "mp3", "col": 58, "row": 10, "w": 6, "h": 1, "axis": "x", "rangeCols": 4, "speed": 1.8, "phaseOffset": 0.2 }
+    {
+      "id": "mp1",
+      "col": 25,
+      "row": 11,
+      "w": 8,
+      "h": 1,
+      "axis": "x",
+      "rangeCols": 3,
+      "speed": 1.8,
+      "phaseOffset": 0.4
+    },
+    {
+      "id": "mp2",
+      "col": 50,
+      "row": 8,
+      "w": 9,
+      "h": 1,
+      "axis": "y",
+      "rangeCols": 3,
+      "speed": 1.8,
+      "phaseOffset": 0.9
+    },
+    {
+      "id": "mp3",
+      "col": 69,
+      "row": 11,
+      "w": 7,
+      "h": 1,
+      "axis": "x",
+      "rangeCols": 3,
+      "speed": 1.9,
+      "phaseOffset": 0.3
+    }
   ]
 }

@@ -3,50 +3,61 @@
   "chapter": 2,
   "index": 8,
   "name": "脉冲闸机",
-  "subtitle": "利用传送带提速抢闸，并在巡逻无人机间隙精准切轨",
+  "subtitle": "双重限时闸门与高速传送带竞速，穿插 4 台巡逻无人机与闪烁激光",
   "tileSize": 40,
-  "widthCols": 88,
+  "widthCols": 94,
   "heightRows": 18,
-  "targetTime": 13.2,
+  "targetTime": 13.0,
   "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
-  "goal": { "col": 85, "row": 13, "w": 2, "h": 4 },
+  "goal": { "col": 91, "row": 13, "w": 2, "h": 4 },
   "solids": [
     { "col": 0, "row": 0, "w": 1, "h": 18 },
-    { "col": 87, "row": 0, "w": 1, "h": 18 },
+    { "col": 93, "row": 0, "w": 1, "h": 18 },
 
     { "col": 1, "row": 0, "w": 43, "h": 1 },
-    { "col": 52, "row": 0, "w": 35, "h": 1 },
+    { "col": 51, "row": 0, "w": 42, "h": 1 },
 
-    { "col": 1, "row": 17, "w": 11, "h": 1 },
-    { "col": 20, "row": 17, "w": 67, "h": 1 },
+    { "col": 1, "row": 17, "w": 10, "h": 1 },
+    { "col": 18, "row": 17, "w": 51, "h": 1 },
+    { "col": 77, "row": 17, "w": 16, "h": 1 },
 
     { "col": 35, "row": 1, "w": 1, "h": 11 },
     { "col": 65, "row": 6, "w": 1, "h": 11 }
   ],
   "spikes": [
-    { "col": 39, "row": 16, "dir": "up", "count": 3 },
-    { "col": 70, "row": 1, "dir": "down", "count": 3 }
+    { "col": 16, "row": 1, "dir": "down", "count": 4 },
+    { "col": 27, "row": 16, "dir": "up", "count": 3 },
+    { "col": 39, "row": 16, "dir": "up", "count": 4 },
+    { "col": 53, "row": 16, "dir": "up", "count": 4 },
+    { "col": 70, "row": 1, "dir": "down", "count": 4 },
+    { "col": 82, "row": 16, "dir": "up", "count": 3 }
   ],
   "cores": [
-    { "id": "c1", "col": 24.5, "row": 16.3 },
-    { "id": "c2", "col": 51.0, "row": 1.6 },
-    { "id": "c3", "col": 77.5, "row": 16.3 }
+    { "id": "c1", "col": 23.5, "row": 16.3 },
+    { "id": "c2", "col": 50.0, "row": 1.6 },
+    { "id": "c3", "col": 83.5, "row": 1.6 }
   ],
   "doors": [
     { "id": "d1", "col": 35, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 15 },
     { "id": "d2", "col": 65, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 15 }
   ],
   "switches": [
-    { "id": "s1", "col": 22, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" },
-    { "id": "s2", "col": 49, "row": 1, "targetDoorId": "d2", "mode": "timed", "duration": 3.4, "side": "ceiling" }
+    { "id": "s1", "col": 21, "row": 16, "targetDoorId": "d1", "mode": "timed", "duration": 2.7, "side": "floor" },
+    { "id": "s2", "col": 48, "row": 1, "targetDoorId": "d2", "mode": "timed", "duration": 2.9, "side": "ceiling" }
+  ],
+  "lasers": [
+    { "id": "l1", "col": 46, "row": 9, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.3, "phaseOffset": 0.6 },
+    { "id": "l2", "col": 78, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.3, "phaseOffset": 1.1 }
   ],
   "conveyors": [
-    { "id": "cv1", "col": 12, "row": 17, "w": 8, "h": 1, "speedDelta": 120 },
-    { "id": "cv2", "col": 44, "row": 0, "w": 8, "h": 1, "speedDelta": -100 }
+    { "id": "cv1", "col": 11, "row": 17, "w": 7, "h": 1, "speedDelta": 140 },
+    { "id": "cv2", "col": 44, "row": 0, "w": 7, "h": 1, "speedDelta": -95 },
+    { "id": "cv3", "col": 69, "row": 17, "w": 8, "h": 1, "speedDelta": 145 }
   ],
   "drones": [
-    { "id": "dr1", "col": 29, "row": 2, "rangeRows": 11, "speed": 1.8, "phaseOffset": 0.4 },
-    { "id": "dr2", "col": 57, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 2.4 },
-    { "id": "dr3", "col": 74, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 0.9 }
+    { "id": "dr1", "col": 31, "row": 3, "rangeRows": 11, "speed": 2.1, "phaseOffset": 0.4 },
+    { "id": "dr2", "col": 57, "row": 3, "rangeRows": 11, "speed": 2.2, "phaseOffset": 2.4 },
+    { "id": "dr3", "col": 75, "row": 3, "rangeRows": 11, "speed": 2.2, "phaseOffset": 0.9 },
+    { "id": "dr4", "col": 87, "row": 3, "rangeRows": 11, "speed": 2.1, "phaseOffset": 2.7 }
   ]
 }

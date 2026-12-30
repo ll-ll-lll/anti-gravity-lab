@@ -577,7 +577,12 @@ export function verifyLevelSolvable(
         ? cur.doorProgress.map((p) => Math.round(p * 4)).join(',')
         : '';
       const fragileSig = cur.fragileTimers.length
-        ? cur.fragileTimers.map((t) => (t < 0 ? 'B' : t === 0 ? '0' : Math.ceil(t * 3))).join(',')
+        ? cur.fragileTimers
+            .map((t, i) => {
+              if (geom.fragileFloors[i].rect.right < cur.x - 40) return 'P';
+              return t < 0 ? 'B' : t === 0 ? '0' : Math.ceil(t * 3);
+            })
+            .join(',')
         : '';
       const timeSig = geom.hasTimeDependentHazards ? Math.floor(cur.time * 5) : 0;
       const key =
