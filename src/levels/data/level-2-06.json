@@ -1,0 +1,44 @@
+{
+  "id": "2-06",
+  "chapter": 2,
+  "index": 6,
+  "name": "浮桥哨兵",
+  "subtitle": "在往返悬浮平台与巡逻无人机之间找到稳健落脚节奏",
+  "tileSize": 40,
+  "widthCols": 84,
+  "heightRows": 18,
+  "targetTime": 12.6,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 81, "row": 13, "w": 2, "h": 4 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 83, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 82, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 15, "h": 1 },
+    { "col": 30, "row": 17, "w": 10, "h": 1 },
+    { "col": 52, "row": 17, "w": 10, "h": 1 },
+    { "col": 71, "row": 17, "w": 12, "h": 1 }
+  ],
+  "spikes": [
+    { "col": 33, "row": 16, "dir": "up", "count": 4 },
+    { "col": 59, "row": 1, "dir": "down", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 22.0, "row": 1.6 },
+    { "id": "c2", "col": 46.5, "row": 9.7 },
+    { "id": "c3", "col": 76.0, "row": 16.3 }
+  ],
+  "movingPlatforms": [
+    { "id": "mp1", "col": 17, "row": 12, "w": 6, "h": 1, "axis": "x", "rangeCols": 4, "speed": 1.6, "phaseOffset": 0.3 },
+    { "id": "mp2", "col": 41, "row": 8, "w": 9, "h": 1, "axis": "y", "rangeCols": 2.5, "speed": 1.5, "phaseOffset": 1.0 },
+    { "id": "mp3", "col": 62, "row": 11, "w": 7, "h": 1, "axis": "x", "rangeCols": 3, "speed": 1.6, "phaseOffset": 0.6 }
+  ],
+  "drones": [
+    { "id": "dr1", "col": 26, "row": 3, "rangeRows": 11, "speed": 1.7, "phaseOffset": 0.5 },
+    { "id": "dr2", "col": 38, "row": 3, "rangeRows": 11, "speed": 1.7, "phaseOffset": 2.8 },
+    { "id": "dr3", "col": 57, "row": 3, "rangeRows": 11, "speed": 1.7, "phaseOffset": 0.8 },
+    { "id": "dr4", "col": 73, "row": 3, "rangeRows": 11, "speed": 1.6, "phaseOffset": 2.0 }
+  ]
+}

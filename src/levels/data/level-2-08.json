@@ -1,0 +1,52 @@
+{
+  "id": "2-08",
+  "chapter": 2,
+  "index": 8,
+  "name": "脉冲闸机",
+  "subtitle": "利用传送带提速抢闸，并在巡逻无人机间隙精准切轨",
+  "tileSize": 40,
+  "widthCols": 88,
+  "heightRows": 18,
+  "targetTime": 13.2,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 85, "row": 13, "w": 2, "h": 4 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 87, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 43, "h": 1 },
+    { "col": 52, "row": 0, "w": 35, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 11, "h": 1 },
+    { "col": 20, "row": 17, "w": 67, "h": 1 },
+
+    { "col": 35, "row": 1, "w": 1, "h": 11 },
+    { "col": 65, "row": 6, "w": 1, "h": 11 }
+  ],
+  "spikes": [
+    { "col": 39, "row": 16, "dir": "up", "count": 3 },
+    { "col": 70, "row": 1, "dir": "down", "count": 3 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 24.5, "row": 16.3 },
+    { "id": "c2", "col": 51.0, "row": 1.6 },
+    { "id": "c3", "col": 77.5, "row": 16.3 }
+  ],
+  "doors": [
+    { "id": "d1", "col": 35, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 15 },
+    { "id": "d2", "col": 65, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 15 }
+  ],
+  "switches": [
+    { "id": "s1", "col": 22, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" },
+    { "id": "s2", "col": 49, "row": 1, "targetDoorId": "d2", "mode": "timed", "duration": 3.4, "side": "ceiling" }
+  ],
+  "conveyors": [
+    { "id": "cv1", "col": 12, "row": 17, "w": 8, "h": 1, "speedDelta": 120 },
+    { "id": "cv2", "col": 44, "row": 0, "w": 8, "h": 1, "speedDelta": -100 }
+  ],
+  "drones": [
+    { "id": "dr1", "col": 29, "row": 2, "rangeRows": 11, "speed": 1.8, "phaseOffset": 0.4 },
+    { "id": "dr2", "col": 57, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 2.4 },
+    { "id": "dr3", "col": 74, "row": 2, "rangeRows": 11, "speed": 1.9, "phaseOffset": 0.9 }
+  ]
+}

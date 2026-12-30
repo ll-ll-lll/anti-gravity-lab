@@ -1,4 +1,13 @@
-import { DoorDef, GravityFieldDef, LaserDef, SwitchDef } from '../levels/types';
+import {
+  ConveyorDef,
+  DoorDef,
+  DroneDef,
+  FragileFloorDef,
+  GravityFieldDef,
+  LaserDef,
+  MovingPlatformDef,
+  SwitchDef,
+} from '../levels/types';
 
 export interface PixelRect {
   left: number;
@@ -10,6 +19,7 @@ export interface PixelRect {
 export const LASER_BEAM_THICKNESS = 14;
 export const LASER_WARN_WINDOW = 0.35;
 export const DEFAULT_DOOR_SPEED_TILES = 12;
+export const DRONE_HITBOX_SIZE = 24;
 
 export function rectsIntersect(a: PixelRect, b: PixelRect): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -116,4 +126,87 @@ export function getGravityFieldRect(def: GravityFieldDef, tileSize: number): Pix
     top: def.row * tileSize + 4,
     bottom: (def.row + def.h) * tileSize - 4,
   };
+}
+
+/**
+ * 移动平台平滑往返位置计算（0 -> rangeCols -> 0 周期平滑缓动）
+ */
+export function getMovingPlatformRect(
+  def: MovingPlatformDef,
+  timeSec: number,
+  tileSize: number
+): PixelRect {
+  const phase = def.phaseOffset ?? 0;
+  const frac = 0.5 - 0.5 * Math.cos(timeSec * def.speed + phase);
+  const offsetCols = def.axis === 'x' ? frac * def.rangeCols : 0;
+  const offsetRows = def.axis === 'y' ? frac * def.rangeCols : 0;
+  const left = (def.col + offsetCols) * tileSize;
+  const top = (def.row + offsetRows) * tileSize;
+  return {
+    left,
+    right: left + def.w * tileSize,
+    top,
+    bottom: top + def.h * tileSize,
+  };
+}
+
+export function getConveyorRect(def: ConveyorDef, tileSize: number): PixelRect {
+  return {
+    left: def.col * tileSize,
+    right: (def.col + def.w) * tileSize,
+    top: def.row * tileSize,
+    bottom: (def.row + def.h) * tileSize,
+  };
+}
+
+export function getFragileFloorRect(def: FragileFloorDef, tileSize: number): PixelRect {
+  return {
+    left: def.col * tileSize,
+    right: (def.col + def.w) * tileSize,
+    top: def.row * tileSize,
+    bottom: (def.row + def.h) * tileSize,
+  };
+}
+
+/**
+ * 巡逻无人机平滑垂直往返中心与碰撞盒
+ */
+export function getDroneCenter(
+  def: DroneDef,
+  timeSec: number,
+  tileSize: number
+): { x: number; y: number } {
+  const phase = def.phaseOffset ?? 0;
+  const frac = 0.5 - 0.5 * Math.cos(timeSec * def.speed + phase);
+  return {
+    x: (def.col + 0.5) * tileSize,
+    y: (def.row + 0.5 + frac * def.rangeRows) * tileSize,
+  };
+}
+
+export function getDroneHitbox(def: DroneDef, timeSec: number, tileSize: number): PixelRect {
+  const c = getDroneCenter(def, timeSec, tileSize);
+  const half = DRONE_HITBOX_SIZE / 2;
+  return {
+    left: c.x - half,
+    right: c.x + half,
+    top: c.y - half,
+    bottom: c.y + half,
+  };
+}
+
+/**
+ * 判断玩家当前是否“踩”在某块平台/传送带/脆弱地板上（适配正反重力双面贴合）
+ */
+export function isPlayerStandingOnSurface(
+  playerBox: PixelRect,
+  surface: PixelRect,
+  gravityDir: 1 | -1
+): boolean {
+  const horizOverlap = playerBox.right > surface.left + 2 && playerBox.left < surface.right - 2;
+  if (!horizOverlap) return false;
+  if (gravityDir === 1) {
+    return Math.abs(playerBox.bottom - surface.top) <= 4;
+  }
+  return Math.abs(playerBox.top - surface.bottom) <= 4;
 }

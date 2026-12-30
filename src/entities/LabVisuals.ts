@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GravityDir, SolidRect, SpikeDef } from '../levels/types';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+import { ChapterVisualTheme, getChapterTheme } from '../utils/chapterThemes';
 
 /**
  * 生成运行时通用程序化贴图（纯代码，零外部图片资源）
@@ -61,10 +62,17 @@ export class LabBackground {
   public readonly staticGfx: Phaser.GameObjects.Graphics;
   public readonly particleGfx: Phaser.GameObjects.Graphics;
   private readonly dots: AmbientDot[] = [];
+  private readonly theme: ChapterVisualTheme;
   private currentDriftDir = -1; // 正常重力时粒子缓慢向上飘，反转重力时向下飘
   private targetDriftDir = -1;
 
-  constructor(scene: Phaser.Scene, _worldWidth: number, _worldHeight: number) {
+  constructor(
+    scene: Phaser.Scene,
+    _worldWidth: number,
+    _worldHeight: number,
+    theme: ChapterVisualTheme = getChapterTheme(1)
+  ) {
+    this.theme = theme;
     this.staticGfx = scene.add.graphics().setDepth(-20);
     this.particleGfx = scene.add.graphics().setDepth(-15);
 
@@ -76,27 +84,28 @@ export class LabBackground {
         y: Math.random() * GAME_CONFIG.HEIGHT,
         speed: 22 + Math.random() * 58,
         size: 1.4 + Math.random() * 2.4,
-        color: i % 3 === 0 ? PALETTE.NEON_MAGENTA : PALETTE.NEON_CYAN,
-        alpha: 0.18 + Math.random() * 0.42,
+        color: i % 3 === 0 ? theme.particleSecondary : theme.particlePrimary,
+        alpha: 0.2 + Math.random() * 0.42,
       });
     }
   }
 
   private drawStaticBackdrop(): void {
     const g = this.staticGfx;
+    const t = this.theme;
     const pad = 90;
     const w = GAME_CONFIG.WIDTH;
     const h = GAME_CONFIG.HEIGHT;
 
-    g.fillStyle(PALETTE.BG_DEEP, 1);
+    g.fillStyle(t.bgDeep, 1);
     g.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
 
-    // 实验室远景光带
-    g.fillStyle(0x0b162c, 0.7);
+    // 远景光带
+    g.fillStyle(t.bgBand, 0.72);
     g.fillRect(-pad, 80, w + pad * 2, h - 160);
 
     // 细网格线
-    g.lineStyle(1, PALETTE.GRID_LINE, 0.45);
+    g.lineStyle(1, t.gridLine, 0.48);
     for (let x = -80; x <= w + 80; x += 40) {
       g.beginPath();
       g.moveTo(x, -pad);
@@ -110,24 +119,67 @@ export class LabBackground {
       g.strokePath();
     }
 
-    // 远景科幻实验室立柱与霓虹导轨
-    for (let x = 120; x < w; x += 260) {
-      g.fillStyle(0x0d1b36, 0.75);
-      g.fillRect(x, -pad, 34, h + pad * 2);
-      g.lineStyle(1, PALETTE.NEON_CYAN, 0.16);
-      g.strokeRect(x, -pad, 34, h + pad * 2);
+    if (t.styleVariant === 'foundry') {
+      // 第 2 章工业工坊风格：斜向钢结构桁架 + 大型齿轮剪影
+      for (let x = 90; x < w; x += 280) {
+        g.fillStyle(t.pillarFill, 0.8);
+        g.fillRect(x, -pad, 42, h + pad * 2);
+        g.lineStyle(1.2, t.solidEdge, 0.22);
+        g.strokeRect(x, -pad, 42, h + pad * 2);
 
-      // 装饰窗格
-      g.fillStyle(0x071022, 0.85);
-      g.fillRoundedRect(x + 64, 140, 140, 440, 10);
-      g.lineStyle(1, PALETTE.NEON_CYAN, 0.12);
-      g.strokeRoundedRect(x + 64, 140, 140, 440, 10);
+        // 柱内斜向桁架交叉线
+        g.lineStyle(1, t.solidEdge, 0.16);
+        for (let y = 40; y < h - 40; y += 56) {
+          g.lineBetween(x + 4, y, x + 38, y + 48);
+          g.lineBetween(x + 38, y, x + 4, y + 48);
+        }
+
+        // 远景工业飞轮/齿轮环剪影
+        const gx = x + 150;
+        const gy = x % 560 === 90 ? 260 : 460;
+        g.lineStyle(3, t.particleSecondary, 0.12);
+        g.strokeCircle(gx, gy, 72);
+        g.lineStyle(1.5, t.solidEdge, 0.16);
+        g.strokeCircle(gx, gy, 46);
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          g.lineBetween(
+            gx + Math.cos(ang) * 46,
+            gy + Math.sin(ang) * 46,
+            gx + Math.cos(ang) * 78,
+            gy + Math.sin(ang) * 78
+          );
+        }
+      }
+    } else if (t.styleVariant === 'reactor') {
+      // 第 3 章反应堆风格：高压能量导管与警示光柱
+      for (let x = 110; x < w; x += 240) {
+        g.fillStyle(t.pillarFill, 0.82);
+        g.fillRect(x, -pad, 36, h + pad * 2);
+        g.lineStyle(1.2, t.solidEdge, 0.24);
+        g.strokeRect(x, -pad, 36, h + pad * 2);
+        g.lineStyle(2, t.particleSecondary, 0.15);
+        g.lineBetween(x + 18, -pad, x + 18, h + pad);
+      }
+    } else {
+      // 第 1 章实验室风格：立柱与观察窗格
+      for (let x = 120; x < w; x += 260) {
+        g.fillStyle(t.pillarFill, 0.75);
+        g.fillRect(x, -pad, 34, h + pad * 2);
+        g.lineStyle(1, t.solidEdge, 0.16);
+        g.strokeRect(x, -pad, 34, h + pad * 2);
+
+        g.fillStyle(t.windowFill, 0.85);
+        g.fillRoundedRect(x + 64, 140, 140, 440, 10);
+        g.lineStyle(1, t.solidEdge, 0.12);
+        g.strokeRoundedRect(x + 64, 140, 140, 440, 10);
+      }
     }
 
     // 顶部/底部微弱霓虹氛围线
-    g.lineStyle(2, PALETTE.NEON_CYAN, 0.18);
+    g.lineStyle(2, t.topAccent, 0.22);
     g.lineBetween(-pad, 42, w + pad, 42);
-    g.lineStyle(2, PALETTE.NEON_MAGENTA, 0.16);
+    g.lineStyle(2, t.bottomAccent, 0.2);
     g.lineBetween(-pad, h - 42, w + pad, h - 42);
   }
 
@@ -171,12 +223,13 @@ export class LabBackground {
 }
 
 /**
- * 绘制静态实验室结构块（暗色装甲 + 霓虹青发光描边 + 内部网格纹理）
+ * 绘制静态实验室结构块（随章节主题切换装甲配色与发光描边）
  */
 export function drawSolidBlocks(
   scene: Phaser.Scene,
   solids: SolidRect[],
-  tileSize: number
+  tileSize: number,
+  theme: ChapterVisualTheme = getChapterTheme(1)
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(5);
 
@@ -187,15 +240,15 @@ export function drawSolidBlocks(
     const h = s.h * tileSize;
 
     // 外围柔和霓虹发光层
-    g.lineStyle(6, PALETTE.NEON_CYAN, 0.12);
+    g.lineStyle(6, theme.solidEdge, 0.14);
     g.strokeRect(x + 1, y + 1, w - 2, h - 2);
 
     // 装甲本体
-    g.fillStyle(PALETTE.SOLID_FILL, 1);
+    g.fillStyle(theme.solidFill, 1);
     g.fillRect(x, y, w, h);
 
     // 内部网格刻线
-    g.lineStyle(1, PALETTE.SOLID_INNER, 0.85);
+    g.lineStyle(1, theme.solidInner, 0.85);
     for (let cx = x + tileSize; cx < x + w; cx += tileSize) {
       g.lineBetween(cx, y + 2, cx, y + h - 2);
     }
@@ -204,7 +257,7 @@ export function drawSolidBlocks(
     }
 
     // 边角铆钉点缀
-    g.fillStyle(PALETTE.NEON_CYAN, 0.35);
+    g.fillStyle(theme.solidEdge, 0.38);
     for (let c = 0; c < s.w; c++) {
       for (let r = 0; r < s.h; r++) {
         if ((c + r) % 2 === 0 && (s.w <= 10 || c % 2 === 0)) {
@@ -213,8 +266,8 @@ export function drawSolidBlocks(
       }
     }
 
-    // 主霓虹青边框
-    g.lineStyle(2, PALETTE.NEON_CYAN, 0.92);
+    // 主主题色边框
+    g.lineStyle(2, theme.solidEdge, 0.92);
     g.strokeRect(x + 1, y + 1, w - 2, h - 2);
   }
 

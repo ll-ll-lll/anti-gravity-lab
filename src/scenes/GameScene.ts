@@ -14,11 +14,18 @@ import {
   MovingDoorEntity,
   SwitchPadEntity,
 } from '../entities/Stage2Mechanics';
+import {
+  ConveyorBeltEntity,
+  FragileFloorEntity,
+  MovingPlatformEntity,
+  PatrolDroneEntity,
+} from '../entities/Stage3Mechanics';
 import { ALL_LEVELS, getLevelById, getNextLevelId, LevelData } from '../levels';
 import { GravityDir } from '../levels/types';
-import { rectsIntersect } from '../sim/mechanicsMath';
+import { isPlayerStandingOnSurface, rectsIntersect } from '../sim/mechanicsMath';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
+import { getChapterTheme } from '../utils/chapterThemes';
 import { RENDER_SCALE } from '../utils/display';
 import { recordLevelClear } from '../utils/storage';
 
@@ -69,6 +76,10 @@ export class GameScene extends Phaser.Scene {
   private doors: MovingDoorEntity[] = [];
   private switches: SwitchPadEntity[] = [];
   private gravityFields: GravityFieldEntity[] = [];
+  private movingPlatforms: MovingPlatformEntity[] = [];
+  private conveyors: ConveyorBeltEntity[] = [];
+  private drones: PatrolDroneEntity[] = [];
+  private fragileFloors: FragileFloorEntity[] = [];
   private goal!: GoalPortalVisual;
   private visualPhase = 0;
 
@@ -136,6 +147,10 @@ export class GameScene extends Phaser.Scene {
     this.doors = [];
     this.switches = [];
     this.gravityFields = [];
+    this.movingPlatforms = [];
+    this.conveyors = [];
+    this.drones = [];
+    this.fragileFloors = [];
   }
 
   public create(): void {
@@ -177,8 +192,9 @@ export class GameScene extends Phaser.Scene {
       false
     );
 
-    // 动态科幻背景
-    this.bg = new LabBackground(this, this.worldWidth, this.worldHeight);
+    // 按章节切换视觉风格背景
+    const theme = getChapterTheme(this.level.chapter);
+    this.bg = new LabBackground(this, this.worldWidth, this.worldHeight, theme);
     this.bg.setGravityDir(this.gravityDir);
 
     // 构建关卡静态地形（数据完全来自 JSON）
@@ -191,7 +207,7 @@ export class GameScene extends Phaser.Scene {
       const block = this.solidsGroup.create(cx, cy, 'px-blank') as Phaser.Physics.Arcade.Image;
       block.setDisplaySize(w, h).setVisible(false).refreshBody();
     }
-    drawSolidBlocks(this, this.level.solids, ts);
+    drawSolidBlocks(this, this.level.solids, ts, theme);
 
     // 构建尖刺危险区
     this.spikesGroup = this.physics.add.staticGroup();
@@ -242,6 +258,20 @@ export class GameScene extends Phaser.Scene {
       this.lasers.push(new LaserWallEntity(this, laserDef, ts));
     }
 
+    // 构建阶段 3 机关：移动平台、传送带、脆弱地板、上下巡逻无人机
+    for (const mpDef of this.level.movingPlatforms ?? []) {
+      this.movingPlatforms.push(new MovingPlatformEntity(this, mpDef, ts));
+    }
+    for (const cvDef of this.level.conveyors ?? []) {
+      this.conveyors.push(new ConveyorBeltEntity(this, cvDef, ts));
+    }
+    for (const ffDef of this.level.fragileFloors ?? []) {
+      this.fragileFloors.push(new FragileFloorEntity(this, ffDef, ts));
+    }
+    for (const drDef of this.level.drones ?? []) {
+      this.drones.push(new PatrolDroneEntity(this, drDef, ts));
+    }
+
     // 构建终点舱门
     const goalW = (this.level.goal.w ?? 2) * ts;
     const goalH = (this.level.goal.h ?? 3) * ts;
@@ -265,6 +295,15 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player.collider, this.solidsGroup);
     for (const door of this.doors) {
       this.physics.add.collider(this.player.collider, door.collider);
+    }
+    for (const mp of this.movingPlatforms) {
+      this.physics.add.collider(this.player.collider, mp.collider);
+    }
+    for (const cv of this.conveyors) {
+      this.physics.add.collider(this.player.collider, cv.collider);
+    }
+    for (const ff of this.fragileFloors) {
+      this.physics.add.collider(this.player.collider, ff.collider);
     }
 
     this.physics.add.overlap(this.player.collider, this.spikesGroup, () => {
@@ -471,8 +510,44 @@ export class GameScene extends Phaser.Scene {
     // 真实 dt（秒）累加
     this.elapsedTime += stepDt;
 
-    // 自动持续向右移动（不能停下或回头）
-    body.setVelocityX(GAME_CONFIG.BASE_SPEED_X);
+    // 玩家当前碰撞盒
+    let playerBox = {
+      left: body.left,
+      right: body.right,
+      top: body.top,
+      bottom: body.bottom,
+    };
+
+    // 0. 移动平台步进（若玩家贴合在垂直移动平台上，随平台平滑上下承托）
+    for (const mp of this.movingPlatforms) {
+      const riding = isPlayerStandingOnSurface(playerBox, mp.currentRect, this.gravityDir);
+      mp.step(this.elapsedTime);
+      if (riding && mp.lastDeltaY !== 0) {
+        this.player.collider.y += mp.lastDeltaY;
+        body.y += mp.lastDeltaY;
+        body.prev.y += mp.lastDeltaY;
+        playerBox = {
+          left: body.left,
+          right: body.right,
+          top: body.top,
+          bottom: body.bottom,
+        };
+      }
+    }
+
+    // 自动持续向右移动（叠加传送带速度修正，保证永远不会推停或反向推出屏幕）
+    let targetSpeedX: number = GAME_CONFIG.BASE_SPEED_X;
+    for (const cv of this.conveyors) {
+      if (isPlayerStandingOnSurface(playerBox, cv.rect, this.gravityDir)) {
+        targetSpeedX = Phaser.Math.Clamp(
+          GAME_CONFIG.BASE_SPEED_X + cv.def.speedDelta,
+          GAME_CONFIG.MIN_CONVEYOR_SPEED_X,
+          GAME_CONFIG.MAX_CONVEYOR_SPEED_X
+        );
+        break;
+      }
+    }
+    body.setVelocityX(targetSpeedX);
 
     if (this.startGraceTimer > 0) {
       this.startGraceTimer = Math.max(0, this.startGraceTimer - stepDt);
@@ -496,14 +571,6 @@ export class GameScene extends Phaser.Scene {
     if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && grounded) {
       this.executeGravityFlip(false);
     }
-
-    // 玩家当前碰撞盒
-    const playerBox = {
-      left: body.left,
-      right: body.right,
-      top: body.top,
-      bottom: body.bottom,
-    };
 
     // 1. 压力开关与移动门联动
     for (const sw of this.switches) {
@@ -546,10 +613,43 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 3. 激光墙碰撞杀伤检测
+    // 3. 脆弱地板（踩上即开始 0.8s 碎裂倒计时，碎裂时爆出晶格碎片）
+    for (const ff of this.fragileFloors) {
+      if (!ff.broken && isPlayerStandingOnSurface(playerBox, ff.rect, this.gravityDir)) {
+        ff.triggerCrack();
+      }
+      const shattered = ff.step(stepDt);
+      if (shattered) {
+        soundEngine.playShatter();
+        const cx = (ff.rect.left + ff.rect.right) / 2;
+        const cy = (ff.rect.top + ff.rect.bottom) / 2;
+        const shards = this.add.particles(cx, cy, 'particle-shard', {
+          speed: { min: 60, max: 210 },
+          angle: { min: 0, max: 360 },
+          rotate: { min: 0, max: 360 },
+          scale: { start: 0.9, end: 0 },
+          alpha: { start: 0.95, end: 0 },
+          tint: [0x7dd3fc, 0xffb703, 0xffffff],
+          lifespan: 340,
+          emitting: false,
+        });
+        shards.setDepth(24);
+        this.flashCam.ignore(shards);
+        shards.explode(14);
+        this.time.delayedCall(380, () => shards.destroy());
+      }
+    }
+
+    // 4. 激光墙与巡逻无人机碰撞杀伤检测
     if (!this.isInvincible) {
       for (const laser of this.lasers) {
         if (laser.isActiveAt(this.elapsedTime) && rectsIntersect(playerBox, laser.hitbox)) {
+          this.triggerDeath();
+          return;
+        }
+      }
+      for (const drone of this.drones) {
+        if (rectsIntersect(playerBox, drone.getHitboxAt(this.elapsedTime))) {
           this.triggerDeath();
           return;
         }
@@ -842,7 +942,11 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.resume();
     gameHudDom.unmountGameplay();
     this.scale.refresh();
-    this.scene.start(sceneKey);
+    if (sceneKey === 'LevelSelectScene') {
+      this.scene.start(sceneKey, { chapter: this.level.chapter });
+    } else {
+      this.scene.start(sceneKey);
+    }
   }
 
   public update(_time: number, delta: number): void {
@@ -860,6 +964,18 @@ export class GameScene extends Phaser.Scene {
     }
     for (const gf of this.gravityFields) {
       gf.render(this.visualPhase, animDt);
+    }
+    for (const mp of this.movingPlatforms) {
+      mp.render(this.visualPhase);
+    }
+    for (const cv of this.conveyors) {
+      cv.render(this.visualPhase);
+    }
+    for (const ff of this.fragileFloors) {
+      ff.render(this.visualPhase);
+    }
+    for (const drone of this.drones) {
+      drone.render(this.elapsedTime, this.visualPhase);
     }
     for (const door of this.doors) {
       let isOpenCmd = false;

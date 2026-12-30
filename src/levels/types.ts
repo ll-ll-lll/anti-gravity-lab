@@ -161,15 +161,15 @@ export const CHAPTER_META: readonly ChapterMeta[] = [
   },
   {
     chapter: 2,
-    title: '第 2 章 · 脉冲机关区',
-    subtitle: '移动平台、传送带、巡逻无人机与脆弱地板',
-    accentColor: '#ff2a85',
+    title: '第 2 章 · 工业传导工坊',
+    subtitle: '传送带、悬浮升降机、脆弱晶格地板与巡逻无人机',
+    accentColor: '#ffb703',
   },
   {
     chapter: 3,
     title: '第 3 章 · 极限反应堆',
-    subtitle: '全机关综合高速试炼',
-    accentColor: '#ffc857',
+    subtitle: '高压导管与全机关综合高速试炼',
+    accentColor: '#ff4d6d',
   },
 ] as const;
 
@@ -345,14 +345,81 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
     }
   }
 
-  if (Array.isArray(d.conveyors)) {
-    for (const cv of d.conveyors as ConveyorDef[]) {
-      const resultingSpeed = GAME_CONFIG.BASE_SPEED_X + cv.speedDelta;
-      if (resultingSpeed < GAME_CONFIG.MIN_CONVEYOR_SPEED_X) {
-        throw new Error(
-          `[${sourceLabel}] 传送带 ${cv.id} 会导致速度过低（${resultingSpeed} px/s），禁止推停或反向推出屏幕`
-        );
-      }
+  const movingPlatforms = (d.movingPlatforms as MovingPlatformDef[] | undefined) ?? [];
+  for (const mp of movingPlatforms) {
+    if (
+      typeof mp.id !== 'string' ||
+      typeof mp.col !== 'number' ||
+      typeof mp.row !== 'number' ||
+      typeof mp.w !== 'number' ||
+      typeof mp.h !== 'number' ||
+      mp.w <= 0 ||
+      mp.h <= 0 ||
+      (mp.axis !== 'x' && mp.axis !== 'y') ||
+      typeof mp.rangeCols !== 'number' ||
+      typeof mp.speed !== 'number' ||
+      mp.speed <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 movingPlatform 定义: ${JSON.stringify(mp)}`);
+    }
+  }
+
+  const conveyors = (d.conveyors as ConveyorDef[] | undefined) ?? [];
+  for (const cv of conveyors) {
+    if (
+      typeof cv.id !== 'string' ||
+      typeof cv.col !== 'number' ||
+      typeof cv.row !== 'number' ||
+      typeof cv.w !== 'number' ||
+      typeof cv.h !== 'number' ||
+      cv.w <= 0 ||
+      cv.h <= 0 ||
+      typeof cv.speedDelta !== 'number'
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 conveyor 定义: ${JSON.stringify(cv)}`);
+    }
+    const resultingSpeed = GAME_CONFIG.BASE_SPEED_X + cv.speedDelta;
+    if (resultingSpeed < GAME_CONFIG.MIN_CONVEYOR_SPEED_X) {
+      throw new Error(
+        `[${sourceLabel}] 传送带 ${cv.id} 会导致速度过低（${resultingSpeed} px/s），禁止推停或反向推出屏幕`
+      );
+    }
+    if (resultingSpeed > GAME_CONFIG.MAX_CONVEYOR_SPEED_X) {
+      throw new Error(
+        `[${sourceLabel}] 传送带 ${cv.id} 叠加后速度过高（${resultingSpeed} px/s > ${GAME_CONFIG.MAX_CONVEYOR_SPEED_X}）`
+      );
+    }
+  }
+
+  const drones = (d.drones as DroneDef[] | undefined) ?? [];
+  for (const dr of drones) {
+    if (
+      typeof dr.id !== 'string' ||
+      typeof dr.col !== 'number' ||
+      typeof dr.row !== 'number' ||
+      typeof dr.rangeRows !== 'number' ||
+      typeof dr.speed !== 'number' ||
+      dr.speed <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 drone 定义: ${JSON.stringify(dr)}`);
+    }
+  }
+
+  const fragileFloors = (d.fragileFloors as FragileFloorDef[] | undefined) ?? [];
+  for (const ff of fragileFloors) {
+    if (
+      typeof ff.id !== 'string' ||
+      typeof ff.col !== 'number' ||
+      typeof ff.row !== 'number' ||
+      typeof ff.w !== 'number' ||
+      typeof ff.h !== 'number' ||
+      ff.w <= 0 ||
+      ff.h <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 fragileFloor 定义: ${JSON.stringify(ff)}`);
+    }
+    if (ff.breakDelay !== undefined && (typeof ff.breakDelay !== 'number' || ff.breakDelay <= 0.1)) {
+      throw new Error(`[${sourceLabel}] 脆弱地板 ${ff.id} breakDelay 无效`);
     }
   }
 
@@ -375,9 +442,9 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
     switches,
     doors,
     gravityFields,
-    movingPlatforms: (d.movingPlatforms as MovingPlatformDef[] | undefined) ?? [],
-    conveyors: (d.conveyors as ConveyorDef[] | undefined) ?? [],
-    drones: (d.drones as DroneDef[] | undefined) ?? [],
-    fragileFloors: (d.fragileFloors as FragileFloorDef[] | undefined) ?? [],
+    movingPlatforms,
+    conveyors,
+    drones,
+    fragileFloors,
   };
 }

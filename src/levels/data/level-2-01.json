@@ -1,0 +1,41 @@
+{
+  "id": "2-01",
+  "chapter": 2,
+  "index": 1,
+  "name": "加速导轨",
+  "subtitle": "利用青绿加速带冲刺与琥珀减速带微调落地节奏",
+  "tileSize": 40,
+  "widthCols": 76,
+  "heightRows": 18,
+  "targetTime": 10.6,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 73, "row": 13, "w": 2, "h": 4 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 75, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 25, "h": 1 },
+    { "col": 35, "row": 0, "w": 40, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 11, "h": 1 },
+    { "col": 21, "row": 17, "w": 21, "h": 1 },
+    { "col": 55, "row": 17, "w": 20, "h": 1 },
+
+    { "col": 44, "row": 9, "w": 7, "h": 1 }
+  ],
+  "spikes": [
+    { "col": 22, "row": 16, "dir": "up", "count": 3 },
+    { "col": 38, "row": 1, "dir": "down", "count": 3 },
+    { "col": 59, "row": 16, "dir": "up", "count": 3 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 16.5, "row": 16.3 },
+    { "id": "c2", "col": 31.0, "row": 1.6 },
+    { "id": "c3", "col": 61.0, "row": 1.6 }
+  ],
+  "conveyors": [
+    { "id": "cv1", "col": 12, "row": 17, "w": 9, "h": 1, "speedDelta": 130 },
+    { "id": "cv2", "col": 26, "row": 0, "w": 9, "h": 1, "speedDelta": -100 },
+    { "id": "cv3", "col": 42, "row": 17, "w": 13, "h": 1, "speedDelta": 140 }
+  ]
+}

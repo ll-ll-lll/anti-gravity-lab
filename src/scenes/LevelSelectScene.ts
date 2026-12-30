@@ -3,9 +3,14 @@ import { LabBackground } from '../entities/LabVisuals';
 import { CHAPTER_META, getLevelsByChapter } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
+import { getChapterTheme } from '../utils/chapterThemes';
 import { applyHiDpiCamera } from '../utils/display';
 import { getLevelRecord } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
+
+export interface LevelSelectSceneData {
+  chapter?: number;
+}
 
 export class LevelSelectScene extends Phaser.Scene {
   private bg!: LabBackground;
@@ -18,11 +23,17 @@ export class LevelSelectScene extends Phaser.Scene {
     super('LevelSelectScene');
   }
 
+  public init(data?: LevelSelectSceneData): void {
+    if (data?.chapter && data.chapter >= 1 && data.chapter <= 3) {
+      this.activeChapter = data.chapter;
+    }
+  }
+
   public create(): void {
     gameHudDom.unmountGameplay();
     this.scale.refresh();
     applyHiDpiCamera(this);
-    this.bg = new LabBackground(this, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
+    this.rebuildBackground();
 
     // 标题与返回
     this.add
@@ -61,13 +72,20 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  private rebuildBackground(): void {
+    this.bg?.destroy();
+    const theme = getChapterTheme(this.activeChapter);
+    this.bg = new LabBackground(this, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, theme);
+  }
+
   private renderChapterTabs(): void {
     this.tabButtons.forEach((b) => b.destroy());
     this.tabButtons = [];
 
     CHAPTER_META.forEach((meta, idx) => {
       const selected = meta.chapter === this.activeChapter;
-      const accent = selected ? PALETTE.NEON_CYAN : 0x3b527a;
+      const theme = getChapterTheme(meta.chapter);
+      const accent = selected ? theme.solidEdge : 0x3b527a;
       const btn = createNeonButton(this, {
         x: 215 + idx * 320,
         y: 128,
@@ -77,7 +95,9 @@ export class LevelSelectScene extends Phaser.Scene {
         accent,
         fontSize: '16px',
         onClick: () => {
+          if (this.activeChapter === meta.chapter) return;
           this.activeChapter = meta.chapter;
+          this.rebuildBackground();
           this.renderChapterTabs();
           this.renderChapterLevels(this.activeChapter);
         },
@@ -110,7 +130,14 @@ export class LevelSelectScene extends Phaser.Scene {
       const y = startY + row * gapY;
 
       const level = levelByIndex.get(slot);
-      const card = this.createLevelCard(x, y, chapter, slot, level?.id ?? null, level?.name ?? '即将开放');
+      const card = this.createLevelCard(
+        x,
+        y,
+        chapter,
+        slot,
+        level?.id ?? null,
+        level?.name ?? '即将开放'
+      );
       this.gridContainer.add(card);
     }
   }
@@ -128,14 +155,18 @@ export class LevelSelectScene extends Phaser.Scene {
     const available = levelId !== null;
     const rec = levelId ? getLevelRecord(levelId) : null;
     const stars = rec?.stars ?? 0;
+    const theme = getChapterTheme(chapter);
+    const meta = CHAPTER_META.find((c) => c.chapter === chapter);
+    const accentHex = theme.solidEdge;
+    const accentCss = meta?.accentColor ?? PALETTE.CSS_CYAN;
 
     const bg = this.add.graphics();
     const draw = (hover: boolean) => {
       bg.clear();
-      bg.fillStyle(PALETTE.BG_PANEL, available ? 0.94 : 0.45);
+      bg.fillStyle(theme.solidFill, available ? 0.94 : 0.45);
       bg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
-      const border = available ? (hover ? PALETTE.NEON_CYAN : 0x2a7b8c) : 0x24344d;
-      bg.lineStyle(hover && available ? 2.5 : 1.6, border, available ? 0.95 : 0.55);
+      const border = available ? (hover ? accentHex : theme.solidEdge) : 0x24344d;
+      bg.lineStyle(hover && available ? 2.6 : 1.6, border, available ? (hover ? 1 : 0.65) : 0.45);
       bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
     };
     draw(false);
@@ -144,7 +175,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(0, available ? -44 : -22, `${chapter}-${String(slot).padStart(2, '0')}`, {
         fontSize: '26px',
         fontStyle: 'bold',
-        color: available ? PALETTE.CSS_CYAN : '#4c6180',
+        color: available ? accentCss : '#4c6180',
       })
       .setOrigin(0.5);
 
