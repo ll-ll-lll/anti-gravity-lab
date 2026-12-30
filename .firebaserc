@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "aerobic-slice-wtpdm",
+    "production": "aerobic-slice-wtpdm"
+  }
+}

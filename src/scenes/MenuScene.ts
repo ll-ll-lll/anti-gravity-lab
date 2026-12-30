@@ -3,6 +3,7 @@ import { soundEngine } from '../audio/SoundEngine';
 import { LabBackground } from '../entities/LabVisuals';
 import { ALL_LEVELS } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+import { applyHiDpiCamera } from '../utils/display';
 import { getTotalStars } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
@@ -18,6 +19,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public create(): void {
+    applyHiDpiCamera(this);
     const cx = GAME_CONFIG.WIDTH / 2;
     const cy = GAME_CONFIG.HEIGHT / 2;
 

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LabBackground } from '../entities/LabVisuals';
 import { CHAPTER_META, getLevelsByChapter } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+import { applyHiDpiCamera } from '../utils/display';
 import { getLevelRecord } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
@@ -17,6 +18,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   public create(): void {
+    applyHiDpiCamera(this);
     this.bg = new LabBackground(this, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
 
     // 标题与返回

@@ -11,6 +11,7 @@ import { PlayerRobot } from '../entities/PlayerRobot';
 import { ALL_LEVELS, getLevelById, getNextLevelId, LevelData } from '../levels';
 import { GravityDir } from '../levels/types';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+import { RENDER_SCALE } from '../utils/display';
 import { recordLevelClear } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
@@ -25,6 +26,7 @@ export class GameScene extends Phaser.Scene {
   private worldWidth: number = GAME_CONFIG.WIDTH;
   private worldHeight: number = GAME_CONFIG.HEIGHT;
 
+  private uiCam!: Phaser.Cameras.Scene2D.Camera;
   private bg!: LabBackground;
   private player!: PlayerRobot;
   private solidsGroup!: Phaser.Physics.Arcade.StaticGroup;
@@ -50,13 +52,13 @@ export class GameScene extends Phaser.Scene {
   private cameraTilt = 0;
   private cameraTiltVelocity = 0;
 
-  // HUD 元素
+  // HUD 元素（均由独立零滚动 uiCam 渲染）
   private timerText!: Phaser.GameObjects.Text;
   private coreIcons: Phaser.GameObjects.Text[] = [];
   private gravityBadge!: Phaser.GameObjects.Text;
   private cooldownBarFill!: Phaser.GameObjects.Rectangle;
   private debugText?: Phaser.GameObjects.Text;
-  private pauseOverlay?: Phaser.GameObjects.Container;
+  private pauseOverlayObjects: Phaser.GameObjects.GameObject[] = [];
   private deathFlash?: Phaser.GameObjects.Rectangle;
 
   constructor() {
@@ -81,7 +83,12 @@ export class GameScene extends Phaser.Scene {
     this.cameraTiltVelocity = 0;
     this.cores = [];
     this.coreIcons = [];
-    this.pauseOverlay = undefined;
+    this.pauseOverlayObjects = [];
+  }
+
+  private addUi<T extends Phaser.GameObjects.GameObject>(obj: T): T {
+    this.cameras.main.ignore(obj);
+    return obj;
   }
 
   public create(): void {
@@ -164,7 +171,8 @@ export class GameScene extends Phaser.Scene {
     for (const core of this.cores) {
       this.physics.add.overlap(this.player.collider, core.collider, () => {
         if (!core.collected && !this.isDead && !this.isCleared) {
-          core.collect(this);
+          const emitter = core.collect(this);
+          if (emitter) this.uiCam.ignore(emitter);
           this.coresCollected += 1;
           soundEngine.playCore(this.coresCollected);
           this.updateCoreHud();
@@ -178,16 +186,32 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // 相机平滑水平跟随（提前留出右侧视野，便于提前预判尖刺和坑洞）
+    // 世界主镜头：2× 高清缩放 + 平滑水平跟随（右侧预留视野便于提前预判）
     const cam = this.cameras.main;
+    cam.setZoom(RENDER_SCALE);
     cam.setBounds(0, 0, this.worldWidth, this.worldHeight);
     cam.startFollow(this.player.collider, true, 0.14, 0.08, -220, 0);
 
+    // 独立 UI 镜头：零滚动、零倾斜、2× 高清映射，彻底避免滚动后按钮点击偏移
+    this.uiCam = this.cameras
+      .add(0, 0, GAME_CONFIG.WIDTH * RENDER_SCALE, GAME_CONFIG.HEIGHT * RENDER_SCALE)
+      .setOrigin(0, 0)
+      .setZoom(RENDER_SCALE);
+    this.uiCam.ignore([...this.children.list]);
+
     // 死亡红色瞬闪遮罩
-    this.deathFlash = this.add
-      .rectangle(GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, PALETTE.NEON_MAGENTA, 0)
-      .setScrollFactor(0)
-      .setDepth(90);
+    this.deathFlash = this.addUi(
+      this.add
+        .rectangle(
+          GAME_CONFIG.WIDTH / 2,
+          GAME_CONFIG.HEIGHT / 2,
+          GAME_CONFIG.WIDTH,
+          GAME_CONFIG.HEIGHT,
+          PALETTE.NEON_MAGENTA,
+          0
+        )
+        .setDepth(90)
+    );
 
     this.createHud();
     this.bindControls();
@@ -195,78 +219,83 @@ export class GameScene extends Phaser.Scene {
 
   private createHud(): void {
     // 顶部半透明 HUD 条（高度 40px，精确对齐第 0 行天花板带，不遮挡下方尖刺）
-    const hudBg = this.add.graphics().setScrollFactor(0).setDepth(50);
-    hudBg.fillStyle(0x050a14, 0.8);
+    const hudBg = this.addUi(this.add.graphics().setDepth(50));
+    hudBg.fillStyle(0x050a14, 0.82);
     hudBg.fillRect(0, 0, GAME_CONFIG.WIDTH, 40);
     hudBg.lineStyle(1, PALETTE.NEON_CYAN, 0.45);
     hudBg.lineBetween(0, 40, GAME_CONFIG.WIDTH, 40);
 
     // 关卡名称
-    this.add
-      .text(20, 20, `${this.level.id}  ${this.level.name}`, {
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: PALETTE.TEXT_PRIMARY,
-      })
-      .setOrigin(0, 0.5)
-      .setScrollFactor(0)
-      .setDepth(52);
+    this.addUi(
+      this.add
+        .text(20, 20, `${this.level.id}  ${this.level.name}`, {
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: PALETTE.TEXT_PRIMARY,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(52)
+    );
 
     // 能量核心计数（3 槽位）
-    this.add
-      .text(340, 20, '核心:', {
-        fontSize: '13px',
-        color: PALETTE.TEXT_MUTED,
-      })
-      .setOrigin(0, 0.5)
-      .setScrollFactor(0)
-      .setDepth(52);
+    this.addUi(
+      this.add
+        .text(340, 20, '核心:', {
+          fontSize: '13px',
+          color: PALETTE.TEXT_MUTED,
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(52)
+    );
 
     for (let i = 0; i < 3; i++) {
-      const icon = this.add
-        .text(392 + i * 26, 20, '◆', {
-          fontSize: '18px',
-          color: '#2e415e',
-        })
-        .setOrigin(0.5)
-        .setScrollFactor(0)
-        .setDepth(52);
+      const icon = this.addUi(
+        this.add
+          .text(392 + i * 26, 20, '◆', {
+            fontSize: '18px',
+            color: '#2e415e',
+          })
+          .setOrigin(0.5)
+          .setDepth(52)
+      );
       this.coreIcons.push(icon);
     }
 
     // 计时器 & 目标时间
-    this.timerText = this.add
-      .text(630, 20, `00.00s / 目标 ${this.level.targetTime.toFixed(1)}s`, {
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: PALETTE.CSS_CYAN,
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(52);
+    this.timerText = this.addUi(
+      this.add
+        .text(630, 20, `00.00s / 目标 ${this.level.targetTime.toFixed(1)}s`, {
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: PALETTE.CSS_CYAN,
+        })
+        .setOrigin(0.5)
+        .setDepth(52)
+    );
 
     // 重力方向与冷却指示
-    this.gravityBadge = this.add
-      .text(868, 13, '重力 ↓', {
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: PALETTE.CSS_CYAN,
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(52);
+    this.gravityBadge = this.addUi(
+      this.add
+        .text(868, 13, '重力 ↓', {
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: PALETTE.CSS_CYAN,
+        })
+        .setOrigin(0.5)
+        .setDepth(52)
+    );
 
-    const cdBg = this.add
-      .rectangle(868, 30, 76, 5, 0x1a2942, 1)
-      .setScrollFactor(0)
-      .setDepth(52);
+    const cdBg = this.addUi(
+      this.add.rectangle(868, 30, 76, 5, 0x1a2942, 1).setDepth(52)
+    );
     cdBg.setStrokeStyle(1, PALETTE.NEON_CYAN, 0.4);
 
-    this.cooldownBarFill = this.add
-      .rectangle(830, 30, 76, 5, PALETTE.NEON_CYAN, 1)
-      .setOrigin(0, 0.5)
-      .setScrollFactor(0)
-      .setDepth(53);
+    this.cooldownBarFill = this.addUi(
+      this.add
+        .rectangle(830, 30, 76, 5, PALETTE.NEON_CYAN, 1)
+        .setOrigin(0, 0.5)
+        .setDepth(53)
+    );
 
     // 右上角：静音 + 重开 + 暂停 按钮（独立拦截指针事件，避免误触发翻转）
     this.createHudMiniButton(1015, 20, 74, soundEngine.isMuted() ? '🔇 静音' : '🔊 音效', (labelObj) => {
@@ -284,21 +313,22 @@ export class GameScene extends Phaser.Scene {
 
     // 开发模式调试信息栏（贴合底部装甲带内侧，不遮挡地板发光顶边）
     if (IS_DEV) {
-      this.debugText = this.add
-        .text(
-          46,
-          GAME_CONFIG.HEIGHT - 4,
-          'DEV [R]重开 [I]无敌:OFF [N]跳关/结算',
-          {
-            fontSize: '11px',
-            color: '#9bb4d4',
-            backgroundColor: '#050a14bb',
-            padding: { x: 6, y: 2 },
-          }
-        )
-        .setOrigin(0, 1)
-        .setScrollFactor(0)
-        .setDepth(55);
+      this.debugText = this.addUi(
+        this.add
+          .text(
+            46,
+            GAME_CONFIG.HEIGHT - 4,
+            'DEV [R]重开 [I]无敌:OFF [N]跳关/结算',
+            {
+              fontSize: '11px',
+              color: '#9bb4d4',
+              backgroundColor: '#050a14bb',
+              padding: { x: 6, y: 2 },
+            }
+          )
+          .setOrigin(0, 1)
+          .setDepth(55)
+      );
     }
   }
 
@@ -309,22 +339,24 @@ export class GameScene extends Phaser.Scene {
     initialLabel: string,
     onClick: (labelObj: Phaser.GameObjects.Text) => void
   ): void {
-    const rect = this.add
-      .rectangle(x, y, w, 26, PALETTE.BG_PANEL, 0.9)
-      .setStrokeStyle(1.4, PALETTE.NEON_CYAN, 0.7)
-      .setScrollFactor(0)
-      .setDepth(52)
-      .setInteractive({ useHandCursor: true });
+    const rect = this.addUi(
+      this.add
+        .rectangle(x, y, w, 26, PALETTE.BG_PANEL, 0.9)
+        .setStrokeStyle(1.4, PALETTE.NEON_CYAN, 0.7)
+        .setDepth(52)
+        .setInteractive({ useHandCursor: true })
+    );
 
-    const label = this.add
-      .text(x, y, initialLabel, {
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: PALETTE.TEXT_PRIMARY,
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(53);
+    const label = this.addUi(
+      this.add
+        .text(x, y, initialLabel, {
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: PALETTE.TEXT_PRIMARY,
+        })
+        .setOrigin(0.5)
+        .setDepth(53)
+    );
 
     rect.on(
       'pointerdown',
@@ -354,6 +386,16 @@ export class GameScene extends Phaser.Scene {
     // 键盘唯一核心操作：空格 / ↑
     this.input.keyboard?.on('keydown-SPACE', (event: KeyboardEvent) => {
       if (event.repeat) return;
+      if (this.isCleared) {
+        soundEngine.playUiClick();
+        const nextId = getNextLevelId(this.level.id);
+        if (nextId) {
+          this.scene.restart({ levelId: nextId });
+        } else {
+          this.restartLevel();
+        }
+        return;
+      }
       requestFlip();
     });
 
@@ -362,22 +404,38 @@ export class GameScene extends Phaser.Scene {
       requestFlip();
     });
 
-    // 鼠标点击 / 触屏点按画布（避开顶部 44px HUD 区域）
+    this.input.keyboard?.on('keydown-ENTER', () => {
+      if (!this.isCleared) return;
+      soundEngine.playUiClick();
+      const nextId = getNextLevelId(this.level.id);
+      if (nextId) {
+        this.scene.restart({ levelId: nextId });
+      } else {
+        this.restartLevel();
+      }
+    });
+
+    // 鼠标点击 / 触屏点按画布（避开顶部 44px 逻辑高度 HUD 区域）
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.y <= 44) return;
+      if (pointer.y <= 44 * RENDER_SCALE) return;
       requestFlip();
     });
 
-    // 暂停菜单快捷键
+    // 暂停菜单快捷键（通关界面按 Esc 返回选关）
     this.input.keyboard?.on('keydown-P', () => this.togglePause());
-    this.input.keyboard?.on('keydown-ESC', () => this.togglePause());
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.isCleared) {
+        soundEngine.playUiClick();
+        this.scene.start('LevelSelectScene');
+        return;
+      }
+      this.togglePause();
+    });
 
     // 快速重开
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.isCleared) {
-        soundEngine.unlock();
-        this.restartLevel();
-      }
+      soundEngine.unlock();
+      this.restartLevel();
     });
 
     // 开发模式调试快捷键
@@ -433,6 +491,7 @@ export class GameScene extends Phaser.Scene {
       emitting: false,
     });
     emitter.setDepth(19);
+    this.uiCam.ignore(emitter);
     emitter.explode(10);
     this.time.delayedCall(260, () => emitter.destroy());
 
@@ -480,6 +539,7 @@ export class GameScene extends Phaser.Scene {
       emitting: false,
     });
     shards.setDepth(30);
+    this.uiCam.ignore(shards);
     shards.explode(22);
 
     // 0.42s（< 0.5s）快速重开当前关
@@ -497,6 +557,11 @@ export class GameScene extends Phaser.Scene {
     body.setVelocity(0, 0);
     body.setAllowGravity(false);
     body.setEnable(false);
+
+    // 结算时归正主镜头倾角
+    this.cameraTilt = 0;
+    this.cameraTiltVelocity = 0;
+    this.cameras.main.setRotation(0);
 
     soundEngine.playClear();
 
@@ -518,6 +583,7 @@ export class GameScene extends Phaser.Scene {
       emitting: false,
     });
     celebration.setDepth(30);
+    this.uiCam.ignore(celebration);
     celebration.explode(28);
 
     this.showClearOverlay(clearTime, result.starsEarned, result.starDetails);
@@ -531,29 +597,40 @@ export class GameScene extends Phaser.Scene {
     const cx = GAME_CONFIG.WIDTH / 2;
     const cy = GAME_CONFIG.HEIGHT / 2;
 
-    const mask = this.add.rectangle(cx, cy, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, 0x030712, 0.72);
-    const panel = this.add.graphics();
+    this.addUi(
+      this.add
+        .rectangle(cx, cy, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, 0x030712, 0.72)
+        .setDepth(100)
+    );
+
+    const panel = this.addUi(this.add.graphics().setDepth(101));
     panel.fillStyle(PALETTE.BG_PANEL, 0.96);
     panel.fillRoundedRect(cx - 280, cy - 220, 560, 440, 18);
     panel.lineStyle(2.5, PALETTE.NEON_CYAN, 0.95);
     panel.strokeRoundedRect(cx - 280, cy - 220, 560, 440, 18);
 
-    const title = this.add
-      .text(cx, cy - 168, `实验通关 // ${this.level.id}`, {
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: PALETTE.CSS_CYAN,
-      })
-      .setOrigin(0.5);
+    this.addUi(
+      this.add
+        .text(cx, cy - 168, `实验通关 // ${this.level.id}`, {
+          fontSize: '30px',
+          fontStyle: 'bold',
+          color: PALETTE.CSS_CYAN,
+        })
+        .setOrigin(0.5)
+        .setDepth(102)
+    );
 
     const starsStr = `${'★'.repeat(starsEarned)}${'☆'.repeat(3 - starsEarned)}`;
-    const starsLabel = this.add
-      .text(cx, cy - 110, starsStr, {
-        fontSize: '46px',
-        color: PALETTE.CSS_AMBER,
-        letterSpacing: 12,
-      })
-      .setOrigin(0.5);
+    this.addUi(
+      this.add
+        .text(cx, cy - 110, starsStr, {
+          fontSize: '46px',
+          color: PALETTE.CSS_AMBER,
+          letterSpacing: 12,
+        })
+        .setOrigin(0.5)
+        .setDepth(102)
+    );
 
     const lines = [
       `${starDetails[0] ? '✔' : '✖'}  ① 抵达终点舱门`,
@@ -561,14 +638,17 @@ export class GameScene extends Phaser.Scene {
       `${starDetails[2] ? '✔' : '✖'}  ③ 目标时间内通关（${clearTime.toFixed(2)}s / ≤ ${this.level.targetTime.toFixed(1)}s）`,
     ];
 
-    const detailTexts = lines.map((line, i) =>
-      this.add
-        .text(cx - 205, cy - 42 + i * 36, line, {
-          fontSize: '18px',
-          color: starDetails[i] ? PALETTE.TEXT_PRIMARY : PALETTE.TEXT_MUTED,
-        })
-        .setOrigin(0, 0.5)
-    );
+    lines.forEach((line, i) => {
+      this.addUi(
+        this.add
+          .text(cx - 205, cy - 42 + i * 36, line, {
+            fontSize: '18px',
+            color: starDetails[i] ? PALETTE.TEXT_PRIMARY : PALETTE.TEXT_MUTED,
+          })
+          .setOrigin(0, 0.5)
+          .setDepth(102)
+      );
+    });
 
     const nextId = getNextLevelId(this.level.id);
 
@@ -582,6 +662,7 @@ export class GameScene extends Phaser.Scene {
       fontSize: '17px',
       onClick: () => this.restartLevel(),
     });
+    this.addUi(replayBtn.setDepth(105));
 
     const rightBtn = createNeonButton(this, {
       x: nextId ? cx + 120 : cx + 110,
@@ -599,18 +680,17 @@ export class GameScene extends Phaser.Scene {
         }
       },
     });
+    this.addUi(rightBtn.setDepth(105));
 
-    const menuHint = this.add
-      .text(cx, cy + 180, '进度已自动保存至本地存档（localStorage）', {
-        fontSize: '13px',
-        color: PALETTE.TEXT_MUTED,
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .container(0, 0, [mask, panel, title, starsLabel, ...detailTexts, replayBtn, rightBtn, menuHint])
-      .setScrollFactor(0)
-      .setDepth(100);
+    this.addUi(
+      this.add
+        .text(cx, cy + 180, '进度已自动保存（Enter/Space 重玩 · Esc 返回选关）', {
+          fontSize: '13px',
+          color: PALETTE.TEXT_MUTED,
+        })
+        .setOrigin(0.5)
+        .setDepth(102)
+    );
   }
 
   private togglePause(): void {
@@ -622,8 +702,8 @@ export class GameScene extends Phaser.Scene {
       this.showPauseOverlay();
     } else {
       this.physics.world.resume();
-      this.pauseOverlay?.destroy(true);
-      this.pauseOverlay = undefined;
+      this.pauseOverlayObjects.forEach((o) => o.destroy());
+      this.pauseOverlayObjects = [];
     }
   }
 
@@ -631,69 +711,86 @@ export class GameScene extends Phaser.Scene {
     const cx = GAME_CONFIG.WIDTH / 2;
     const cy = GAME_CONFIG.HEIGHT / 2;
 
-    const mask = this.add.rectangle(cx, cy, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, 0x030712, 0.72);
-    const panel = this.add.graphics();
+    const addPause = <T extends Phaser.GameObjects.GameObject>(obj: T): T => {
+      this.addUi(obj);
+      this.pauseOverlayObjects.push(obj);
+      return obj;
+    };
+
+    addPause(
+      this.add
+        .rectangle(cx, cy, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT, 0x030712, 0.72)
+        .setDepth(100)
+    );
+
+    const panel = addPause(this.add.graphics().setDepth(101));
     panel.fillStyle(PALETTE.BG_PANEL, 0.96);
     panel.fillRoundedRect(cx - 210, cy - 190, 420, 380, 16);
     panel.lineStyle(2, PALETTE.NEON_CYAN, 0.9);
     panel.strokeRoundedRect(cx - 210, cy - 190, 420, 380, 16);
 
-    const title = this.add
-      .text(cx, cy - 135, '实验暂停', {
-        fontSize: '28px',
-        fontStyle: 'bold',
-        color: PALETTE.TEXT_PRIMARY,
-      })
-      .setOrigin(0.5);
+    addPause(
+      this.add
+        .text(cx, cy - 135, '实验暂停', {
+          fontSize: '28px',
+          fontStyle: 'bold',
+          color: PALETTE.TEXT_PRIMARY,
+        })
+        .setOrigin(0.5)
+        .setDepth(102)
+    );
 
-    const resumeBtn = createNeonButton(this, {
-      x: cx,
-      y: cy - 58,
-      width: 260,
-      height: 48,
-      label: '▶ 继续实验',
-      accent: PALETTE.NEON_CYAN,
-      fontSize: '18px',
-      onClick: () => this.togglePause(),
-    });
+    addPause(
+      createNeonButton(this, {
+        x: cx,
+        y: cy - 58,
+        width: 260,
+        height: 48,
+        label: '▶ 继续实验',
+        accent: PALETTE.NEON_CYAN,
+        fontSize: '18px',
+        onClick: () => this.togglePause(),
+      }).setDepth(105)
+    );
 
-    const restartBtn = createNeonButton(this, {
-      x: cx,
-      y: cy + 8,
-      width: 260,
-      height: 48,
-      label: '↻ 重新开始当前关',
-      accent: PALETTE.NEON_CYAN,
-      fontSize: '18px',
-      onClick: () => this.restartLevel(),
-    });
+    addPause(
+      createNeonButton(this, {
+        x: cx,
+        y: cy + 8,
+        width: 260,
+        height: 48,
+        label: '↻ 重新开始当前关',
+        accent: PALETTE.NEON_CYAN,
+        fontSize: '18px',
+        onClick: () => this.restartLevel(),
+      }).setDepth(105)
+    );
 
-    const selectBtn = createNeonButton(this, {
-      x: cx,
-      y: cy + 74,
-      width: 260,
-      height: 48,
-      label: '☰ 选择关卡',
-      accent: PALETTE.NEON_MAGENTA,
-      fontSize: '18px',
-      onClick: () => this.scene.start('LevelSelectScene'),
-    });
+    addPause(
+      createNeonButton(this, {
+        x: cx,
+        y: cy + 74,
+        width: 260,
+        height: 48,
+        label: '☰ 选择关卡',
+        accent: PALETTE.NEON_MAGENTA,
+        fontSize: '18px',
+        onClick: () => this.scene.start('LevelSelectScene'),
+      }).setDepth(105)
+    );
 
-    const menuBtn = createNeonButton(this, {
-      x: cx,
-      y: cy + 140,
-      width: 260,
-      height: 44,
-      label: '⌂ 返回主菜单',
-      accent: 0x5c759e,
-      fontSize: '16px',
-      onClick: () => this.scene.start('MenuScene'),
-    });
-
-    this.pauseOverlay = this.add
-      .container(0, 0, [mask, panel, title, resumeBtn, restartBtn, selectBtn, menuBtn])
-      .setScrollFactor(0)
-      .setDepth(100);
+    addPause(
+      createNeonButton(this, {
+        x: cx,
+        y: cy + 140,
+        width: 260,
+        height: 44,
+        label: '⌂ 返回主菜单',
+        accent: 0x5c759e,
+        fontSize: '16px',
+        onClick: () => this.scene.start('MenuScene'),
+      }).setDepth(105)
+    );
   }
 
   private restartLevel(): void {
@@ -711,10 +808,15 @@ export class GameScene extends Phaser.Scene {
   public update(_time: number, delta: number): void {
     const dt = Math.min(delta / 1000, 0.05);
 
-    this.bg.update(dt, this.cameras.main.scrollX);
+    const view = this.cameras.main.worldView;
+    this.bg.update(dt, view.x, view.y);
     this.goal.update(dt);
     for (const c of this.cores) {
       c.update(dt);
+    }
+
+    if (this.isPaused || this.isDead || this.isCleared) {
+      return;
     }
 
     // 相机微倾阻尼弹簧动画
@@ -723,10 +825,6 @@ export class GameScene extends Phaser.Scene {
     this.cameraTiltVelocity += springForce * dt;
     this.cameraTilt = Phaser.Math.Clamp(this.cameraTilt + this.cameraTiltVelocity * dt, -0.036, 0.036);
     this.cameras.main.setRotation(this.cameraTilt);
-
-    if (this.isPaused || this.isDead || this.isCleared) {
-      return;
-    }
 
     this.elapsedTime += dt;
     this.timerText.setText(
@@ -761,7 +859,7 @@ export class GameScene extends Phaser.Scene {
 
     // 更新冷却进度条
     const readyRatio = 1 - this.flipCooldownTimer / GAME_CONFIG.FLIP_COOLDOWN;
-    this.cooldownBarFill.setDisplaySize(76 * Phaser.Math.Clamp(readyRatio, 0, 1), 6);
+    this.cooldownBarFill.setDisplaySize(76 * Phaser.Math.Clamp(readyRatio, 0, 1), 5);
 
     // 同步可爱机器人视觉形变与拖尾
     this.player.sync(dt, grounded);

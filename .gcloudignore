@@ -1,0 +1,37 @@
+# Version control and secrets
+.git/
+.gitignore
+.env
+.env.*
+
+# Build caches, docs, and non-runtime dev artifacts
+.next/cache/
+node_modules/.cache/
+.cache/
+.turbo/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
+*.log
+.venv/
+venv/
+__pycache__/
+*.pyc
+scripts/
+
+# Host home-directory dotfiles (never upload to Cloud Run)
+.android/
+.gradle/
+.gemini/
+.config/
+.local/
+.npm/
+.bun/
+.ssh/
+.gnupg/
+.bash_logout
+.bashrc
+.profile
+.bash_history
+upload/

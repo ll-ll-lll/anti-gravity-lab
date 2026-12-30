@@ -4,18 +4,26 @@ import { GameScene } from './scenes/GameScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { MenuScene } from './scenes/MenuScene';
 import { GAME_CONFIG, PALETTE } from './sim/physicsConfig';
+import { installCrispTextDefaults, RENDER_SCALE } from './utils/display';
+
+installCrispTextDefaults();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-root',
-  width: GAME_CONFIG.WIDTH,
-  height: GAME_CONFIG.HEIGHT,
+  width: GAME_CONFIG.WIDTH * RENDER_SCALE,
+  height: GAME_CONFIG.HEIGHT * RENDER_SCALE,
   backgroundColor: PALETTE.BG_DEEP,
+  render: {
+    antialias: true,
+    antialiasGL: true,
+    roundPixels: false,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: GAME_CONFIG.WIDTH,
-    height: GAME_CONFIG.HEIGHT,
+    width: GAME_CONFIG.WIDTH * RENDER_SCALE,
+    height: GAME_CONFIG.HEIGHT * RENDER_SCALE,
   },
   physics: {
     default: 'arcade',

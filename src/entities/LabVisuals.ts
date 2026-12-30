@@ -58,15 +58,15 @@ interface AmbientDot {
  * - 漂浮粒子方向随重力翻转实时反向
  */
 export class LabBackground {
-  private readonly staticGfx: Phaser.GameObjects.Graphics;
-  private readonly particleGfx: Phaser.GameObjects.Graphics;
+  public readonly staticGfx: Phaser.GameObjects.Graphics;
+  public readonly particleGfx: Phaser.GameObjects.Graphics;
   private readonly dots: AmbientDot[] = [];
   private currentDriftDir = -1; // 正常重力时粒子缓慢向上飘，反转重力时向下飘
   private targetDriftDir = -1;
 
   constructor(scene: Phaser.Scene, _worldWidth: number, _worldHeight: number) {
-    this.staticGfx = scene.add.graphics().setScrollFactor(0).setDepth(-20);
-    this.particleGfx = scene.add.graphics().setScrollFactor(0).setDepth(-15);
+    this.staticGfx = scene.add.graphics().setDepth(-20);
+    this.particleGfx = scene.add.graphics().setDepth(-15);
 
     this.drawStaticBackdrop();
 
@@ -84,37 +84,38 @@ export class LabBackground {
 
   private drawStaticBackdrop(): void {
     const g = this.staticGfx;
+    const pad = 90;
     const w = GAME_CONFIG.WIDTH;
     const h = GAME_CONFIG.HEIGHT;
 
     g.fillStyle(PALETTE.BG_DEEP, 1);
-    g.fillRect(0, 0, w, h);
+    g.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
 
     // 实验室远景光带
     g.fillStyle(0x0b162c, 0.7);
-    g.fillRect(0, 80, w, h - 160);
+    g.fillRect(-pad, 80, w + pad * 2, h - 160);
 
     // 细网格线
     g.lineStyle(1, PALETTE.GRID_LINE, 0.45);
-    for (let x = 0; x <= w; x += 40) {
+    for (let x = -80; x <= w + 80; x += 40) {
       g.beginPath();
-      g.moveTo(x, 0);
-      g.lineTo(x, h);
+      g.moveTo(x, -pad);
+      g.lineTo(x, h + pad);
       g.strokePath();
     }
-    for (let y = 0; y <= h; y += 40) {
+    for (let y = -80; y <= h + 80; y += 40) {
       g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(w, y);
+      g.moveTo(-pad, y);
+      g.lineTo(w + pad, y);
       g.strokePath();
     }
 
     // 远景科幻实验室立柱与霓虹导轨
     for (let x = 120; x < w; x += 260) {
       g.fillStyle(0x0d1b36, 0.75);
-      g.fillRect(x, 0, 34, h);
+      g.fillRect(x, -pad, 34, h + pad * 2);
       g.lineStyle(1, PALETTE.NEON_CYAN, 0.16);
-      g.strokeRect(x, 0, 34, h);
+      g.strokeRect(x, -pad, 34, h + pad * 2);
 
       // 装饰窗格
       g.fillStyle(0x071022, 0.85);
@@ -125,9 +126,9 @@ export class LabBackground {
 
     // 顶部/底部微弱霓虹氛围线
     g.lineStyle(2, PALETTE.NEON_CYAN, 0.18);
-    g.lineBetween(0, 42, w, 42);
+    g.lineBetween(-pad, 42, w + pad, 42);
     g.lineStyle(2, PALETTE.NEON_MAGENTA, 0.16);
-    g.lineBetween(0, h - 42, w, h - 42);
+    g.lineBetween(-pad, h - 42, w + pad, h - 42);
   }
 
   public setGravityDir(gravityDir: GravityDir): void {
@@ -135,8 +136,11 @@ export class LabBackground {
     this.targetDriftDir = -gravityDir;
   }
 
-  public update(dt: number, cameraScrollX: number): void {
+  public update(dt: number, viewX: number, viewY = 0): void {
     this.currentDriftDir += (this.targetDriftDir - this.currentDriftDir) * Math.min(1, dt * 8);
+
+    this.staticGfx.setPosition(viewX, viewY);
+    this.particleGfx.setPosition(viewX, viewY);
 
     const g = this.particleGfx;
     g.clear();
@@ -147,7 +151,7 @@ export class LabBackground {
     for (const d of this.dots) {
       d.y += d.speed * this.currentDriftDir * dt;
       // 视差水平流动
-      const px = ((d.x - cameraScrollX * 0.18) % w + w) % w;
+      const px = ((d.x - viewX * 0.18) % w + w) % w;
       if (d.y < -10) d.y = h + 10;
       if (d.y > h + 10) d.y = -10;
 
@@ -329,8 +333,8 @@ export class EnergyCoreVisual {
     this.ring.rotation += dt * 2.2;
   }
 
-  public collect(scene: Phaser.Scene): void {
-    if (this.collected) return;
+  public collect(scene: Phaser.Scene): Phaser.GameObjects.Particles.ParticleEmitter | null {
+    if (this.collected) return null;
     this.collected = true;
     this.collider.disableBody(true, true);
 
@@ -357,6 +361,8 @@ export class EnergyCoreVisual {
       ease: 'Cubic.Out',
       onComplete: () => this.container.setVisible(false),
     });
+
+    return emitter;
   }
 }
 
