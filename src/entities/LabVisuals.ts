@@ -292,33 +292,43 @@ export class EnergyCoreVisual {
     this.collider.refreshBody();
 
     const outer = scene.add.graphics();
-    outer.fillStyle(PALETTE.NEON_CYAN, 0.16);
-    outer.fillCircle(0, 0, 20);
+    outer.fillStyle(PALETTE.NEON_AMBER, 0.22);
+    outer.fillCircle(0, 0, 22);
 
     this.ring = scene.add.graphics();
-    this.ring.lineStyle(1.6, PALETTE.NEON_CYAN, 0.75);
-    this.ring.strokeCircle(0, 0, 14);
-    this.ring.fillStyle(PALETTE.NEON_AMBER, 1);
-    this.ring.fillCircle(14, 0, 2.5);
+    this.ring.lineStyle(1.8, PALETTE.NEON_AMBER, 0.85);
+    this.ring.strokeCircle(0, 0, 15);
+    this.ring.fillStyle(0xfff4c2, 1);
+    this.ring.fillCircle(15, 0, 2.8);
 
     const gem = scene.add.graphics();
-    gem.fillStyle(PALETTE.NEON_CYAN, 0.92);
+    gem.fillStyle(PALETTE.NEON_AMBER, 0.98);
     gem.fillPoints(
       [
-        new Phaser.Geom.Point(0, -11),
-        new Phaser.Geom.Point(9, 0),
-        new Phaser.Geom.Point(0, 11),
-        new Phaser.Geom.Point(-9, 0),
+        new Phaser.Geom.Point(0, -12),
+        new Phaser.Geom.Point(10, 0),
+        new Phaser.Geom.Point(0, 12),
+        new Phaser.Geom.Point(-10, 0),
+      ],
+      true
+    );
+    gem.fillStyle(0xfff3b0, 0.85);
+    gem.fillPoints(
+      [
+        new Phaser.Geom.Point(0, -7),
+        new Phaser.Geom.Point(5.5, 0),
+        new Phaser.Geom.Point(0, 7),
+        new Phaser.Geom.Point(-5.5, 0),
       ],
       true
     );
     gem.lineStyle(2, 0xffffff, 0.95);
     gem.strokePoints(
       [
-        new Phaser.Geom.Point(0, -11),
-        new Phaser.Geom.Point(9, 0),
-        new Phaser.Geom.Point(0, 11),
-        new Phaser.Geom.Point(-9, 0),
+        new Phaser.Geom.Point(0, -12),
+        new Phaser.Geom.Point(10, 0),
+        new Phaser.Geom.Point(0, 12),
+        new Phaser.Geom.Point(-10, 0),
       ],
       true
     );

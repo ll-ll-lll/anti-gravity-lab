@@ -3,6 +3,7 @@ import { soundEngine } from '../audio/SoundEngine';
 import { LabBackground } from '../entities/LabVisuals';
 import { ALL_LEVELS } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+import { gameHudDom } from '../ui/GameHudDom';
 import { applyHiDpiCamera } from '../utils/display';
 import { getTotalStars } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
@@ -19,6 +20,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public create(): void {
+    gameHudDom.unmountGameplay();
+    this.scale.refresh();
     applyHiDpiCamera(this);
     const cx = GAME_CONFIG.WIDTH / 2;
     const cy = GAME_CONFIG.HEIGHT / 2;
@@ -35,7 +38,7 @@ export class MenuScene extends Phaser.Scene {
     const totalStars = getTotalStars();
     const maxStars = ALL_LEVELS.length * 3;
     this.add
-      .text(72, 68, `LAB SECTOR // 阶段 1 原型验证`, {
+      .text(72, 68, `SECTOR 01 // 反重力实验设施`, {
         fontSize: '14px',
         color: PALETTE.CSS_CYAN,
         letterSpacing: 2,
@@ -43,7 +46,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
 
     this.add
-      .text(72, 94, `已收集星级: ★ ${totalStars} / ${maxStars}（总规划 3 章 × 10 关）`, {
+      .text(72, 94, `已收集星级: ★ ${totalStars} / ${maxStars}`, {
         fontSize: '14px',
         color: PALETTE.TEXT_MUTED,
       })
@@ -87,9 +90,9 @@ export class MenuScene extends Phaser.Scene {
     createNeonButton(this, {
       x: cx - 180,
       y: cy + 72,
-      width: 300,
+      width: 320,
       height: 58,
-      label: '▶  开始实验（测试关 1-01）',
+      label: '▶ 开始实验（1-01 重力校准）',
       accent: PALETTE.NEON_CYAN,
       fontSize: '20px',
       onClick: () => {
@@ -100,9 +103,9 @@ export class MenuScene extends Phaser.Scene {
     createNeonButton(this, {
       x: cx - 180,
       y: cy + 148,
-      width: 300,
+      width: 320,
       height: 52,
-      label: '☰  章节与选关界面',
+      label: '☰  选择关卡',
       accent: PALETTE.NEON_MAGENTA,
       fontSize: '18px',
       onClick: () => {

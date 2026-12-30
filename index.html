@@ -29,7 +29,206 @@
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
-        font-family: 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        color: #eaf6ff;
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', 'Hiragino Sans GB', system-ui,
+          sans-serif;
+      }
+
+      #app-shell {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      /* 响应式顶部 HUD：仅在关卡游玩时显示，与画布分离避免重叠且保证触控区 >= 44px */
+      #game-hud {
+        display: none;
+        flex: 0 0 auto;
+        width: 100%;
+        background: rgba(6, 12, 26, 0.94);
+        border-bottom: 1px solid rgba(0, 245, 212, 0.38);
+        padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px
+          max(12px, env(safe-area-inset-left));
+        z-index: 30;
+        touch-action: manipulation;
+      }
+
+      #game-hud.visible {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 52px;
+      }
+
+      .hud-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .hud-left {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+      }
+
+      .hud-center {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+
+      .hud-right {
+        flex: 0 0 auto;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .hud-level {
+        font-weight: 700;
+        font-size: 15px;
+        color: #eaf6ff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud-level-code {
+        color: #00f5d4;
+        margin-right: 6px;
+      }
+
+      .hud-cores {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        font-size: 16px;
+      }
+
+      .hud-core-gem {
+        color: #2e415e;
+        transition: color 0.15s ease, text-shadow 0.15s ease;
+      }
+
+      .hud-core-gem.collected {
+        color: #ffc857;
+        text-shadow: 0 0 8px rgba(255, 200, 87, 0.85);
+      }
+
+      .hud-timer {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        font-size: 15px;
+        color: #00f5d4;
+        white-space: nowrap;
+      }
+
+      .hud-timer.over {
+        color: #ff2a85;
+      }
+
+      .hud-stats {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #9bb4d4;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-stats strong {
+        color: #eaf6ff;
+        font-weight: 700;
+      }
+
+      .hud-gravity {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        min-width: 56px;
+      }
+
+      .hud-gravity-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #00f5d4;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .hud-gravity-label.up {
+        color: #ff2a85;
+      }
+
+      .hud-cd-track {
+        width: 54px;
+        height: 4px;
+        background: #1a2942;
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .hud-cd-fill {
+        width: 100%;
+        height: 100%;
+        background: #00f5d4;
+        transform-origin: left center;
+      }
+
+      .hud-cd-fill.up {
+        background: #ff2a85;
+      }
+
+      .hud-btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 10px;
+        border-radius: 9px;
+        border: 1.5px solid rgba(0, 245, 212, 0.72);
+        background: rgba(13, 22, 41, 0.94);
+        color: #eaf6ff;
+        font-size: 14px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        touch-action: manipulation;
+        transition: background 0.12s ease, transform 0.08s ease;
+      }
+
+      .hud-btn:hover {
+        background: rgba(0, 245, 212, 0.16);
+      }
+
+      .hud-btn:active {
+        transform: scale(0.96);
+        background: rgba(0, 245, 212, 0.28);
+      }
+
+      .hud-btn-label {
+        font-size: 13px;
+      }
+
+      /* 游戏画布与触屏空白翻转区 */
+      #game-stage {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        touch-action: none;
       }
 
       #game-root {
@@ -46,10 +245,388 @@
         touch-action: none;
         box-shadow: 0 0 48px rgba(0, 245, 212, 0.14), 0 0 2px rgba(0, 245, 212, 0.45);
       }
+
+      /* 开局静止等待提示条（穿透点击事件到 #game-stage） */
+      #start-banner {
+        display: none;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 20;
+        text-align: center;
+        padding: 14px 24px;
+        border-radius: 14px;
+        background: rgba(7, 15, 32, 0.88);
+        border: 2px solid #00f5d4;
+        box-shadow: 0 0 28px rgba(0, 245, 212, 0.35);
+        max-width: calc(100vw - 32px);
+      }
+
+      #start-banner.visible {
+        display: block;
+        animation: pulseGlow 1.5s ease-in-out infinite;
+      }
+
+      .start-banner-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #eaf6ff;
+        letter-spacing: 1px;
+      }
+
+      .start-banner-sub {
+        margin-top: 6px;
+        font-size: 13px;
+        color: #9bb4d4;
+      }
+
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          box-shadow: 0 0 18px rgba(0, 245, 212, 0.28);
+        }
+        50% {
+          box-shadow: 0 0 34px rgba(0, 245, 212, 0.62);
+        }
+      }
+
+      /* 竖屏空白触控提示 */
+      #mobile-tap-hint {
+        display: none;
+        position: absolute;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        font-size: 13px;
+        color: rgba(155, 180, 212, 0.8);
+        background: rgba(8, 16, 34, 0.72);
+        border: 1px solid rgba(0, 245, 212, 0.25);
+        padding: 6px 14px;
+        border-radius: 999px;
+        white-space: nowrap;
+        z-index: 15;
+      }
+
+      /* 暂停与通关结算弹窗 */
+      #game-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(3, 7, 18, 0.76);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        touch-action: manipulation;
+      }
+
+      #game-modal.visible {
+        display: flex;
+      }
+
+      .modal-card {
+        width: min(460px, 100%);
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        background: rgba(13, 22, 41, 0.97);
+        border: 2px solid #00f5d4;
+        border-radius: 18px;
+        padding: 22px 22px 18px;
+        box-shadow: 0 0 40px rgba(0, 245, 212, 0.22);
+        text-align: center;
+      }
+
+      .modal-title {
+        font-size: 24px;
+        font-weight: 800;
+        color: #00f5d4;
+      }
+
+      .modal-sub {
+        margin-top: 6px;
+        font-size: 13px;
+        color: #87a2c4;
+      }
+
+      .modal-stars {
+        margin: 12px 0 10px;
+        font-size: 40px;
+        letter-spacing: 8px;
+        color: #ffc857;
+        text-shadow: 0 0 16px rgba(255, 200, 87, 0.45);
+      }
+
+      .modal-checklist {
+        list-style: none;
+        text-align: left;
+        margin: 10px auto 12px;
+        max-width: 370px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 15px;
+      }
+
+      .modal-checklist li {
+        color: #7c93b2;
+      }
+
+      .modal-checklist li.ok {
+        color: #eaf6ff;
+      }
+
+      .modal-stats-bar {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        margin: 10px 0 16px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(6, 12, 26, 0.72);
+        border: 1px solid rgba(0, 245, 212, 0.22);
+        font-size: 14px;
+        color: #b7cde8;
+      }
+
+      .modal-stats-bar strong {
+        color: #00f5d4;
+      }
+
+      .modal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 14px;
+      }
+
+      .modal-actions.stack {
+        flex-direction: column;
+        align-items: stretch;
+        max-width: 280px;
+        margin: 16px auto 4px;
+      }
+
+      .modal-btn {
+        min-height: 46px;
+        min-width: 136px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 2px solid #00f5d4;
+        background: rgba(0, 245, 212, 0.12);
+        color: #eaf6ff;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: background 0.12s ease, transform 0.08s ease;
+      }
+
+      .modal-btn:hover {
+        background: rgba(0, 245, 212, 0.24);
+      }
+
+      .modal-btn:active {
+        transform: scale(0.98);
+      }
+
+      .modal-btn.magenta {
+        border-color: #ff2a85;
+        background: rgba(255, 42, 133, 0.14);
+      }
+
+      .modal-btn.magenta:hover {
+        background: rgba(255, 42, 133, 0.26);
+      }
+
+      .modal-btn.muted {
+        border-color: #5c759e;
+        background: rgba(92, 117, 158, 0.16);
+      }
+
+      .modal-footnote {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #7c93b2;
+      }
+
+      /* DEV 调试信息条 */
+      #dev-bar {
+        display: none;
+        position: absolute;
+        left: 8px;
+        bottom: 6px;
+        z-index: 25;
+        pointer-events: none;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #9bb4d4;
+        background: rgba(5, 10, 20, 0.78);
+        padding: 3px 7px;
+        border-radius: 6px;
+      }
+
+      #dev-bar.visible {
+        display: block;
+      }
+
+      /* 移动端横屏（如 844×390）紧凑单行 HUD */
+      @media (max-height: 500px) and (min-width: 561px) {
+        #game-hud.visible {
+          min-height: 48px;
+          padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
+          gap: 6px;
+        }
+        .hud-level-name {
+          display: none;
+        }
+        .hud-btn {
+          padding: 0 8px;
+        }
+        .hud-btn-label {
+          display: none;
+        }
+        .hud-timer {
+          font-size: 13px;
+        }
+        .hud-stats {
+          font-size: 12px;
+          gap: 6px;
+        }
+        .start-banner-title {
+          font-size: 16px;
+        }
+        .modal-card {
+          padding: 14px 16px;
+        }
+        .modal-stars {
+          font-size: 30px;
+          margin: 6px 0;
+        }
+      }
+
+      /* 移动端竖屏（如 390×844）双行防重叠 HUD + 空白区触控提示 */
+      @media (max-width: 560px) {
+        #game-hud.visible {
+          flex-wrap: wrap;
+          row-gap: 4px;
+          column-gap: 6px;
+          padding: max(6px, env(safe-area-inset-top)) 8px 6px;
+        }
+        .hud-left {
+          order: 1;
+          flex: 1 1 auto;
+          gap: 6px;
+        }
+        .hud-right {
+          order: 2;
+          flex: 0 0 auto;
+          gap: 6px;
+        }
+        .hud-center {
+          order: 3;
+          flex: 1 0 100%;
+          justify-content: space-between;
+          border-top: 1px solid rgba(0, 245, 212, 0.16);
+          padding-top: 4px;
+          gap: 8px;
+        }
+        .hud-level-name {
+          display: none;
+        }
+        .hud-btn {
+          padding: 0;
+          width: 44px;
+          height: 44px;
+        }
+        .hud-btn-label {
+          display: none;
+        }
+        .hud-timer {
+          font-size: 13px;
+        }
+        .hud-stats {
+          font-size: 12px;
+          gap: 6px;
+        }
+        .hud-gravity {
+          min-width: 46px;
+        }
+        .hud-cd-track {
+          width: 44px;
+        }
+        #mobile-tap-hint.visible {
+          display: block;
+        }
+        .start-banner-title {
+          font-size: 16px;
+        }
+        .start-banner-sub {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="game-root"></div>
+    <div id="app-shell">
+      <header id="game-hud" aria-label="游戏状态栏">
+        <div class="hud-row hud-left">
+          <div class="hud-level">
+            <span id="hud-level-code" class="hud-level-code">1-01</span>
+            <span id="hud-level-name" class="hud-level-name">重力校准通道</span>
+          </div>
+          <div id="hud-cores" class="hud-cores" aria-label="能量核心">
+            <span class="hud-core-gem">◆</span>
+            <span class="hud-core-gem">◆</span>
+            <span class="hud-core-gem">◆</span>
+          </div>
+          <div class="hud-gravity">
+            <span id="hud-gravity-label" class="hud-gravity-label">重力 ↓</span>
+            <div class="hud-cd-track">
+              <div id="hud-cd-fill" class="hud-cd-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-row hud-center">
+          <div id="hud-timer" class="hud-timer">00.00s / 9.8s</div>
+          <div class="hud-stats">
+            <span>尝试 <strong id="hud-attempts">1</strong></span>
+            <span>死亡 <strong id="hud-deaths">0</strong></span>
+          </div>
+        </div>
+
+        <div class="hud-row hud-right">
+          <button id="hud-btn-mute" class="hud-btn" type="button" aria-label="开关音效">
+            <span id="hud-mute-icon">🔊</span><span class="hud-btn-label">音效</span>
+          </button>
+          <button id="hud-btn-restart" class="hud-btn" type="button" aria-label="重新开始">
+            <span>↻</span><span class="hud-btn-label">重开</span>
+          </button>
+          <button id="hud-btn-pause" class="hud-btn" type="button" aria-label="暂停游戏">
+            <span>❚❚</span><span class="hud-btn-label">暂停</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="game-stage">
+        <div id="game-root"></div>
+        <div id="start-banner" role="status" aria-live="polite">
+          <div class="start-banner-title">按 空格 / ↑ / 点击屏幕 开始奔跑</div>
+          <div class="start-banner-sub">开始后角色将自动向右移动 · 着地时可翻转重力</div>
+        </div>
+        <div id="mobile-tap-hint">点击屏幕任意空白处翻转重力</div>
+        <div id="dev-bar"></div>
+      </main>
+    </div>
+
+    <div id="game-modal" role="dialog" aria-modal="true">
+      <div id="game-modal-card" class="modal-card"></div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,10 +1,15 @@
 import Phaser from 'phaser';
 
 /**
- * 2× 高清内部渲染倍率（2560×1440 缓冲区），逻辑坐标仍保持 1280×720。
- * 保证在桌面 1080p/2K/4K/Retina 屏幕与手机高分屏上文字与霓虹矢量线条均锐利清晰。
+ * 自适应高清内部渲染倍率：
+ * - 普通 1x 桌面屏使用 1.5×（1920×1080 缓冲区），兼顾锐利度与高帧率；
+ * - Retina / 高分屏使用 2×（2560×1440 缓冲区）。
+ * 所有逻辑坐标与物理计算仍保持 1280×720。
  */
-export const RENDER_SCALE = 2;
+export const RENDER_SCALE =
+  typeof window !== 'undefined'
+    ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2)
+    : 2;
 
 export const DEFAULT_FONT_FAMILY =
   "'PingFang SC', 'Microsoft YaHei', 'Segoe UI', 'Hiragino Sans GB', system-ui, sans-serif";
@@ -38,7 +43,7 @@ export function installCrispTextDefaults(): void {
 }
 
 /**
- * 非滚动场景（主菜单 / 选关界面）应用 2× 高清镜头映射
+ * 非滚动场景（主菜单 / 选关界面）应用高清镜头映射
  */
 export function applyHiDpiCamera(scene: Phaser.Scene): void {
   scene.cameras.main.setOrigin(0, 0).setZoom(RENDER_SCALE);
