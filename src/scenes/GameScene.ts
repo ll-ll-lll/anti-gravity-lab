@@ -20,6 +20,11 @@ import {
   MovingPlatformEntity,
   PatrolDroneEntity,
 } from '../entities/Stage3Mechanics';
+import {
+  FluxRingEntity,
+  PhaseBlockEntity,
+  WarpPortalEntity,
+} from '../entities/Stage4Mechanics';
 import { ALL_LEVELS, getLevelById, getNextLevelId, LevelData } from '../levels';
 import { GravityDir } from '../levels/types';
 import { isPlayerStandingOnSurface, rectsIntersect } from '../sim/mechanicsMath';
@@ -80,6 +85,9 @@ export class GameScene extends Phaser.Scene {
   private conveyors: ConveyorBeltEntity[] = [];
   private drones: PatrolDroneEntity[] = [];
   private fragileFloors: FragileFloorEntity[] = [];
+  private portals: WarpPortalEntity[] = [];
+  private phaseBlocks: PhaseBlockEntity[] = [];
+  private fluxRings: FluxRingEntity[] = [];
   private goal!: GoalPortalVisual;
   private visualPhase = 0;
 
@@ -88,6 +96,7 @@ export class GameScene extends Phaser.Scene {
   private flipCooldownTimer = 0;
   private flipBufferTimer = 0;
   private startGraceTimer = 0;
+  private hasAirFlip = false;
   private wasGrounded = false;
   private elapsedTime = 0;
   private coresCollected = 0;
@@ -126,6 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.flipCooldownTimer = 0;
     this.flipBufferTimer = 0;
     this.startGraceTimer = 0;
+    this.hasAirFlip = false;
     this.wasGrounded = false;
     this.elapsedTime = 0;
     this.coresCollected = 0;
@@ -151,6 +161,9 @@ export class GameScene extends Phaser.Scene {
     this.conveyors = [];
     this.drones = [];
     this.fragileFloors = [];
+    this.portals = [];
+    this.phaseBlocks = [];
+    this.fluxRings = [];
   }
 
   public create(): void {
@@ -272,6 +285,17 @@ export class GameScene extends Phaser.Scene {
       this.drones.push(new PatrolDroneEntity(this, drDef, ts));
     }
 
+    // 构建阶段 4（第 3 章）专属机关：空间传送门、相位虚实块、空中翻转充能环
+    (this.level.portals ?? []).forEach((ptDef, idx) => {
+      this.portals.push(new WarpPortalEntity(this, ptDef, ts, idx));
+    });
+    for (const pbDef of this.level.phaseBlocks ?? []) {
+      this.phaseBlocks.push(new PhaseBlockEntity(this, pbDef, ts));
+    }
+    (this.level.fluxRings ?? []).forEach((frDef, idx) => {
+      this.fluxRings.push(new FluxRingEntity(this, frDef, ts, idx));
+    });
+
     // 构建终点舱门
     const goalW = (this.level.goal.w ?? 2) * ts;
     const goalH = (this.level.goal.h ?? 3) * ts;
@@ -304,6 +328,9 @@ export class GameScene extends Phaser.Scene {
     }
     for (const ff of this.fragileFloors) {
       this.physics.add.collider(this.player.collider, ff.collider);
+    }
+    for (const pb of this.phaseBlocks) {
+      this.physics.add.collider(this.player.collider, pb.collider);
     }
 
     this.physics.add.overlap(this.player.collider, this.spikesGroup, () => {
@@ -567,9 +594,19 @@ export class GameScene extends Phaser.Scene {
     }
     this.wasGrounded = grounded;
 
-    // 仅限着地时触发手动翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
-    if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && grounded) {
+    // 着地或持有空中充能环时触发手动翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
+    const canFlipNow = grounded || this.hasAirFlip;
+    if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && canFlipNow) {
+      if (!grounded && this.hasAirFlip) {
+        this.hasAirFlip = false;
+        this.player.setAirFlipCharge(false);
+      }
       this.executeGravityFlip(false);
+    }
+
+    // 0b. 相位虚实块按时间节拍切换实体/虚空碰撞状态
+    for (const pb of this.phaseBlocks) {
+      pb.step(this.elapsedTime);
     }
 
     // 1. 压力开关与移动门联动
@@ -610,6 +647,53 @@ export class GameScene extends Phaser.Scene {
         this.executeGravityFlip(true);
       } else if (!inside && gf.playerInside) {
         gf.playerInside = false;
+      }
+    }
+
+    // 2b. 空间传送门（单向瞬移至出口，可选同步翻转重力）
+    for (const portal of this.portals) {
+      if (portal.triggered) continue;
+      if (rectsIntersect(playerBox, portal.entryHitbox)) {
+        portal.onWarp(this, this.flashCam);
+        soundEngine.playPortal();
+        const nx = portal.exitCenter.x;
+        const ny = portal.exitCenter.y;
+        const hw = GAME_CONFIG.PLAYER_WIDTH / 2;
+        const hh = GAME_CONFIG.PLAYER_HEIGHT / 2;
+        this.player.collider.setPosition(nx, ny);
+        body.position.set(nx - hw, ny - hh);
+        body.prev.set(nx - hw, ny - hh);
+        this.player.clearTrail();
+
+        if (portal.def.flipGravity) {
+          this.gravityDir = this.gravityDir === 1 ? -1 : 1;
+          this.flipCooldownTimer = 0.12;
+          body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
+          body.setVelocityY(this.gravityDir * GAME_CONFIG.FLIP_INITIAL_VY);
+          this.player.onFlip(this.gravityDir);
+          this.bg.setGravityDir(this.gravityDir);
+          gameHudDom.setGravity(this.gravityDir, 0.5);
+        } else {
+          body.setVelocityY(0);
+        }
+        playerBox = {
+          left: body.left,
+          right: body.right,
+          top: body.top,
+          bottom: body.bottom,
+        };
+        break;
+      }
+    }
+
+    // 2c. 空中翻转充能环（穿过即充能 1 次空中翻转重力并清零冷却）
+    for (const ring of this.fluxRings) {
+      if (!ring.collected && rectsIntersect(playerBox, ring.hitbox)) {
+        ring.collect(this, this.flashCam);
+        this.hasAirFlip = true;
+        this.flipCooldownTimer = 0;
+        this.player.setAirFlipCharge(true);
+        soundEngine.playFluxCharge();
       }
     }
 
@@ -976,6 +1060,15 @@ export class GameScene extends Phaser.Scene {
     }
     for (const drone of this.drones) {
       drone.render(this.elapsedTime, this.visualPhase);
+    }
+    for (const portal of this.portals) {
+      portal.render(this.visualPhase, animDt);
+    }
+    for (const pb of this.phaseBlocks) {
+      pb.render(this.elapsedTime, this.visualPhase);
+    }
+    for (const ring of this.fluxRings) {
+      ring.render(this.visualPhase);
     }
     for (const door of this.doors) {
       let isOpenCmd = false;

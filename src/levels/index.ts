@@ -18,6 +18,16 @@ import level207Raw from './data/level-2-07.json';
 import level208Raw from './data/level-2-08.json';
 import level209Raw from './data/level-2-09.json';
 import level210Raw from './data/level-2-10.json';
+import level301Raw from './data/level-3-01.json';
+import level302Raw from './data/level-3-02.json';
+import level303Raw from './data/level-3-03.json';
+import level304Raw from './data/level-3-04.json';
+import level305Raw from './data/level-3-05.json';
+import level306Raw from './data/level-3-06.json';
+import level307Raw from './data/level-3-07.json';
+import level308Raw from './data/level-3-08.json';
+import level309Raw from './data/level-3-09.json';
+import level310Raw from './data/level-3-10.json';
 import { CHAPTER_META, LevelData, validateLevelData } from './types';
 
 export { CHAPTER_META, validateLevelData };
@@ -44,6 +54,16 @@ const RAW_LEVELS: Array<{ label: string; data: unknown }> = [
   { label: 'level-2-08.json', data: level208Raw },
   { label: 'level-2-09.json', data: level209Raw },
   { label: 'level-2-10.json', data: level210Raw },
+  { label: 'level-3-01.json', data: level301Raw },
+  { label: 'level-3-02.json', data: level302Raw },
+  { label: 'level-3-03.json', data: level303Raw },
+  { label: 'level-3-04.json', data: level304Raw },
+  { label: 'level-3-05.json', data: level305Raw },
+  { label: 'level-3-06.json', data: level306Raw },
+  { label: 'level-3-07.json', data: level307Raw },
+  { label: 'level-3-08.json', data: level308Raw },
+  { label: 'level-3-09.json', data: level309Raw },
+  { label: 'level-3-10.json', data: level310Raw },
 ];
 
 export const ALL_LEVELS: readonly LevelData[] = RAW_LEVELS.map(({ label, data }) =>

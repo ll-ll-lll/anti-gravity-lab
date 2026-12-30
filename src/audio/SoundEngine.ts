@@ -270,6 +270,61 @@ class SoundEngine {
     noise.stop(now + 0.13);
   }
 
+  /** 空间传送门折跃音效：双频空间折叠脉冲 */
+  public playPortal(): void {
+    const ctx = this.getReadyContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(280, now);
+    osc1.frequency.exponentialRampToValueAtTime(1120, now + 0.09);
+    osc1.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(560, now);
+    osc2.frequency.exponentialRampToValueAtTime(1680, now + 0.11);
+    osc2.frequency.exponentialRampToValueAtTime(620, now + 0.22);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.25);
+    osc2.stop(now + 0.25);
+  }
+
+  /** 空中充能环拾取音效：清亮上升电弧充能音 */
+  public playFluxCharge(): void {
+    const ctx = this.getReadyContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [587.33, 880, 1174.66].forEach((freq, idx) => {
+      const t = now + idx * 0.035;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.16);
+    });
+  }
+
   /** UI 交互轻响 */
   public playUiClick(): void {
     const ctx = this.getReadyContext();

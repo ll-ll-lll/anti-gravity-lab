@@ -1,0 +1,347 @@
+{
+  "id": "3-10",
+  "chapter": 3,
+  "index": 10,
+  "name": "反应堆核心",
+  "subtitle": "极限反应堆终章：集齐全部 11 类反重力机关的终极高速突围战",
+  "tileSize": 40,
+  "widthCols": 112,
+  "heightRows": 18,
+  "targetTime": 15.2,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 109,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
+  "solids": [
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 111,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 45,
+      "h": 1
+    },
+    {
+      "col": 48,
+      "row": 0,
+      "w": 22,
+      "h": 1
+    },
+    {
+      "col": 84,
+      "row": 0,
+      "w": 27,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 20,
+      "h": 1
+    },
+    {
+      "col": 32,
+      "row": 17,
+      "w": 16,
+      "h": 1
+    },
+    {
+      "col": 60,
+      "row": 17,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 86,
+      "row": 17,
+      "w": 25,
+      "h": 1
+    },
+    {
+      "col": 46,
+      "row": 1,
+      "w": 2,
+      "h": 16
+    },
+    {
+      "col": 97,
+      "row": 1,
+      "w": 2,
+      "h": 8
+    }
+  ],
+  "doors": [
+    {
+      "id": "d1",
+      "col": 97,
+      "row": 9,
+      "w": 2,
+      "h": 8,
+      "openOffsetRows": 8,
+      "speed": 18
+    }
+  ],
+  "switches": [
+    {
+      "id": "sw1",
+      "col": 80,
+      "row": 1,
+      "targetDoorId": "d1",
+      "mode": "timed",
+      "duration": 3.4,
+      "side": "ceiling"
+    }
+  ],
+  "spikes": [
+    {
+      "col": 16,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 27,
+      "row": 1,
+      "dir": "down",
+      "count": 2
+    },
+    {
+      "col": 43,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 59,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    },
+    {
+      "col": 70,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 91,
+      "row": 1,
+      "dir": "down",
+      "count": 2
+    },
+    {
+      "col": 102,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    }
+  ],
+  "cores": [
+    {
+      "id": "c1",
+      "col": 22.0,
+      "row": 1.6
+    },
+    {
+      "id": "c2",
+      "col": 54.0,
+      "row": 8.5
+    },
+    {
+      "id": "c3",
+      "col": 82.0,
+      "row": 1.6
+    }
+  ],
+  "conveyors": [
+    {
+      "id": "cv1",
+      "col": 33,
+      "row": 17,
+      "w": 5,
+      "h": 1,
+      "speedDelta": 140
+    },
+    {
+      "id": "cv2",
+      "col": 86,
+      "row": 17,
+      "w": 8,
+      "h": 1,
+      "speedDelta": 150
+    }
+  ],
+  "gravityFields": [
+    {
+      "id": "gf1",
+      "col": 14,
+      "row": 12,
+      "w": 2,
+      "h": 5
+    }
+  ],
+  "movingPlatforms": [
+    {
+      "id": "mp1",
+      "col": 50,
+      "row": 9,
+      "w": 8,
+      "h": 1,
+      "axis": "y",
+      "rangeCols": 3,
+      "speed": 2.0,
+      "phaseOffset": 0.6
+    }
+  ],
+  "fragileFloors": [
+    {
+      "id": "ff1",
+      "col": 21,
+      "row": 17,
+      "w": 5,
+      "h": 1,
+      "breakDelay": 0.75
+    },
+    {
+      "id": "ff2",
+      "col": 26,
+      "row": 17,
+      "w": 6,
+      "h": 1,
+      "breakDelay": 0.8
+    }
+  ],
+  "phaseBlocks": [
+    {
+      "id": "pb1",
+      "col": 70,
+      "row": 0,
+      "w": 14,
+      "h": 1,
+      "solidDuration": 2.1,
+      "ghostDuration": 1.0,
+      "phaseOffset": 1.0,
+      "group": "A"
+    },
+    {
+      "id": "pb2",
+      "col": 74,
+      "row": 17,
+      "w": 12,
+      "h": 1,
+      "solidDuration": 2.1,
+      "ghostDuration": 1.0,
+      "phaseOffset": 2.1,
+      "group": "B"
+    }
+  ],
+  "portals": [
+    {
+      "id": "p1",
+      "entryCol": 44.2,
+      "entryRow": 2.4,
+      "exitCol": 49.2,
+      "exitRow": 8.0,
+      "flipGravity": true,
+      "color": "amber"
+    }
+  ],
+  "fluxRings": [
+    {
+      "id": "fr1",
+      "col": 64.5,
+      "row": 9.5
+    },
+    {
+      "id": "fr2",
+      "col": 99.0,
+      "row": 9.5
+    }
+  ],
+  "lasers": [
+    {
+      "id": "l1",
+      "col": 35,
+      "row": 1,
+      "orientation": "vertical",
+      "length": 8,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.5,
+      "phaseOffset": 0.4
+    },
+    {
+      "id": "l2",
+      "col": 65,
+      "row": 1,
+      "orientation": "vertical",
+      "length": 8,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.5,
+      "phaseOffset": 1.2
+    },
+    {
+      "id": "l3",
+      "col": 75,
+      "row": 1,
+      "orientation": "vertical",
+      "length": 8,
+      "mode": "blink",
+      "onDuration": 0.9,
+      "offDuration": 1.5,
+      "phaseOffset": 0.8
+    }
+  ],
+  "drones": [
+    {
+      "id": "dr1",
+      "col": 25,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 1.0
+    },
+    {
+      "id": "dr2",
+      "col": 61,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.6,
+      "phaseOffset": 2.5
+    },
+    {
+      "id": "dr3",
+      "col": 77,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.6,
+      "phaseOffset": 0.6
+    },
+    {
+      "id": "dr4",
+      "col": 105,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 2.0
+    }
+  ]
+}

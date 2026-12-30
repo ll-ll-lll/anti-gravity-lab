@@ -1,0 +1,233 @@
+{
+  "id": "3-06",
+  "chapter": 3,
+  "index": 6,
+  "name": "空轨猎手",
+  "subtitle": "在无顶深渊借力空中充能环与悬浮升降机，穿行 5 台高速巡逻无人机的立体拦截网",
+  "tileSize": 40,
+  "widthCols": 102,
+  "heightRows": 18,
+  "targetTime": 14.6,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 99,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
+  "solids": [
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 101,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 15,
+      "h": 1
+    },
+    {
+      "col": 34,
+      "row": 0,
+      "w": 24,
+      "h": 1
+    },
+    {
+      "col": 69,
+      "row": 0,
+      "w": 15,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 18,
+      "h": 1
+    },
+    {
+      "col": 31,
+      "row": 17,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 58,
+      "row": 17,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 86,
+      "row": 17,
+      "w": 15,
+      "h": 1
+    },
+    {
+      "col": 86,
+      "row": 0,
+      "w": 15,
+      "h": 1
+    }
+  ],
+  "spikes": [
+    {
+      "col": 16,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    },
+    {
+      "col": 39,
+      "row": 16,
+      "dir": "up",
+      "count": 4
+    },
+    {
+      "col": 49,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    },
+    {
+      "col": 67,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 78,
+      "row": 1,
+      "dir": "down",
+      "count": 4
+    },
+    {
+      "col": 90,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    }
+  ],
+  "cores": [
+    {
+      "id": "c1",
+      "col": 26.5,
+      "row": 10.3
+    },
+    {
+      "id": "c2",
+      "col": 53.5,
+      "row": 10.8
+    },
+    {
+      "id": "c3",
+      "col": 74.0,
+      "row": 1.6
+    }
+  ],
+  "movingPlatforms": [
+    {
+      "id": "mp1",
+      "col": 20,
+      "row": 11,
+      "w": 10,
+      "h": 1,
+      "axis": "x",
+      "rangeCols": 3,
+      "speed": 2.0,
+      "phaseOffset": 0.4
+    },
+    {
+      "id": "mp2",
+      "col": 48,
+      "row": 9,
+      "w": 11,
+      "h": 1,
+      "axis": "y",
+      "rangeCols": 2.5,
+      "speed": 2.0,
+      "phaseOffset": 0.8
+    },
+    {
+      "id": "mp3",
+      "col": 74,
+      "row": 11,
+      "w": 8,
+      "h": 1,
+      "axis": "x",
+      "rangeCols": 3,
+      "speed": 2.1,
+      "phaseOffset": 0.2
+    }
+  ],
+  "fluxRings": [
+    {
+      "id": "fr1",
+      "col": 17.5,
+      "row": 11.2
+    },
+    {
+      "id": "fr2",
+      "col": 61.5,
+      "row": 11.0
+    },
+    {
+      "id": "fr3",
+      "col": 84.5,
+      "row": 9.0
+    }
+  ],
+  "drones": [
+    {
+      "id": "dr1",
+      "col": 27,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.4,
+      "phaseOffset": 1.5
+    },
+    {
+      "id": "dr2",
+      "col": 44,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 0.3
+    },
+    {
+      "id": "dr3",
+      "col": 59,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 2.9
+    },
+    {
+      "id": "dr4",
+      "col": 72,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.6,
+      "phaseOffset": 1.0
+    },
+    {
+      "id": "dr5",
+      "col": 88,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.4,
+      "phaseOffset": 2.2
+    }
+  ]
+}

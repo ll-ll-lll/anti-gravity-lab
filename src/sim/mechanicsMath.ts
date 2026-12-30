@@ -2,10 +2,13 @@ import {
   ConveyorDef,
   DoorDef,
   DroneDef,
+  FluxRingDef,
   FragileFloorDef,
   GravityFieldDef,
   LaserDef,
   MovingPlatformDef,
+  PhaseBlockDef,
+  PortalDef,
   SwitchDef,
 } from '../levels/types';
 
@@ -18,8 +21,12 @@ export interface PixelRect {
 
 export const LASER_BEAM_THICKNESS = 14;
 export const LASER_WARN_WINDOW = 0.35;
+export const PHASE_WARN_WINDOW = 0.35;
 export const DEFAULT_DOOR_SPEED_TILES = 12;
 export const DRONE_HITBOX_SIZE = 24;
+export const PORTAL_HITBOX_W = 34;
+export const PORTAL_HITBOX_H = 72;
+export const FLUX_RING_HITBOX_SIZE = 54;
 
 export function rectsIntersect(a: PixelRect, b: PixelRect): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -209,4 +216,88 @@ export function isPlayerStandingOnSurface(
     return Math.abs(playerBox.bottom - surface.top) <= 4;
   }
   return Math.abs(playerBox.top - surface.bottom) <= 4;
+}
+
+/**
+ * 空间传送门入口碰撞盒与出口像素中心（Phaser 与无头模拟器共用）
+ */
+export function getPortalEntryHitbox(def: PortalDef, tileSize: number): PixelRect {
+  const cx = def.entryCol * tileSize;
+  const cy = def.entryRow * tileSize;
+  return {
+    left: cx - PORTAL_HITBOX_W / 2,
+    right: cx + PORTAL_HITBOX_W / 2,
+    top: cy - PORTAL_HITBOX_H / 2,
+    bottom: cy + PORTAL_HITBOX_H / 2,
+  };
+}
+
+export function getPortalExitCenter(
+  def: PortalDef,
+  tileSize: number
+): { x: number; y: number } {
+  return {
+    x: def.exitCol * tileSize,
+    y: def.exitRow * tileSize,
+  };
+}
+
+/**
+ * 相位虚实块矩形与当前实体状态（纯时间确定性函数）
+ */
+export function getPhaseBlockRect(def: PhaseBlockDef, tileSize: number): PixelRect {
+  return {
+    left: def.col * tileSize,
+    right: (def.col + def.w) * tileSize,
+    top: def.row * tileSize,
+    bottom: (def.row + def.h) * tileSize,
+  };
+}
+
+export function isPhaseBlockSolid(def: PhaseBlockDef, timeSec: number): boolean {
+  const solidDur = def.solidDuration ?? 1.4;
+  const ghostDur = def.ghostDuration ?? 1.4;
+  const phase = def.phaseOffset ?? 0;
+  const period = solidDur + ghostDur;
+  const t = (((timeSec + phase) % period) + period) % period;
+  return t < solidDur;
+}
+
+/**
+ * 返回相位块的详细状态（是否实体、剩余时间占比、切换预警强度 0..1）
+ */
+export function getPhaseBlockStateInfo(
+  def: PhaseBlockDef,
+  timeSec: number
+): { solid: boolean; remainRatio: number; warnRatio: number } {
+  const solidDur = def.solidDuration ?? 1.4;
+  const ghostDur = def.ghostDuration ?? 1.4;
+  const phase = def.phaseOffset ?? 0;
+  const period = solidDur + ghostDur;
+  const t = (((timeSec + phase) % period) + period) % period;
+  if (t < solidDur) {
+    const remaining = solidDur - t;
+    const warnRatio =
+      remaining <= PHASE_WARN_WINDOW ? 1 - remaining / PHASE_WARN_WINDOW : 0;
+    return { solid: true, remainRatio: remaining / solidDur, warnRatio };
+  }
+  const remaining = period - t;
+  const warnRatio =
+    remaining <= PHASE_WARN_WINDOW ? 1 - remaining / PHASE_WARN_WINDOW : 0;
+  return { solid: false, remainRatio: remaining / ghostDur, warnRatio };
+}
+
+/**
+ * 空中翻转充能环碰撞盒
+ */
+export function getFluxRingHitbox(def: FluxRingDef, tileSize: number): PixelRect {
+  const cx = def.col * tileSize;
+  const cy = def.row * tileSize;
+  const half = FLUX_RING_HITBOX_SIZE / 2;
+  return {
+    left: cx - half,
+    right: cx + half,
+    top: cy - half,
+    bottom: cy + half,
+  };
 }

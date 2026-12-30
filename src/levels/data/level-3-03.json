@@ -1,0 +1,174 @@
+{
+  "id": "3-03",
+  "chapter": 3,
+  "index": 3,
+  "name": "浮空充能",
+  "subtitle": "穿越半空充能环解锁空中二次翻转，在无顶深渊与连环尖刺间优雅折返",
+  "tileSize": 40,
+  "widthCols": 98,
+  "heightRows": 18,
+  "targetTime": 14.2,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 95,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
+  "solids": [
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 97,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 14,
+      "h": 1
+    },
+    {
+      "col": 31,
+      "row": 0,
+      "w": 20,
+      "h": 1
+    },
+    {
+      "col": 66,
+      "row": 0,
+      "w": 18,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 21,
+      "h": 1
+    },
+    {
+      "col": 22,
+      "row": 17,
+      "w": 19,
+      "h": 1
+    },
+    {
+      "col": 45,
+      "row": 17,
+      "w": 17,
+      "h": 1
+    },
+    {
+      "col": 62,
+      "row": 17,
+      "w": 20,
+      "h": 1
+    },
+    {
+      "col": 85,
+      "row": 17,
+      "w": 12,
+      "h": 1
+    }
+  ],
+  "spikes": [
+    {
+      "col": 17,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 35,
+      "row": 16,
+      "dir": "up",
+      "count": 4
+    },
+    {
+      "col": 46,
+      "row": 1,
+      "dir": "down",
+      "count": 4
+    },
+    {
+      "col": 57,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 75,
+      "row": 16,
+      "dir": "up",
+      "count": 4
+    },
+    {
+      "col": 82,
+      "row": 1,
+      "dir": "down",
+      "count": 2
+    }
+  ],
+  "cores": [
+    {
+      "id": "c1",
+      "col": 24.5,
+      "row": 16.3
+    },
+    {
+      "id": "c2",
+      "col": 39.5,
+      "row": 1.6
+    },
+    {
+      "id": "c3",
+      "col": 64.5,
+      "row": 16.3
+    }
+  ],
+  "fluxRings": [
+    {
+      "id": "fr1",
+      "col": 18.0,
+      "row": 11.2
+    },
+    {
+      "id": "fr2",
+      "col": 58.0,
+      "row": 11.2
+    },
+    {
+      "id": "fr3",
+      "col": 83.5,
+      "row": 9.5
+    }
+  ],
+  "drones": [
+    {
+      "id": "dr1",
+      "col": 49,
+      "row": 4,
+      "rangeRows": 10,
+      "speed": 2.3,
+      "phaseOffset": 1.2
+    },
+    {
+      "id": "dr2",
+      "col": 71,
+      "row": 4,
+      "rangeRows": 10,
+      "speed": 2.4,
+      "phaseOffset": 2.8
+    }
+  ]
+}

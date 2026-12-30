@@ -152,14 +152,41 @@ export class LabBackground {
         }
       }
     } else if (t.styleVariant === 'reactor') {
-      // 第 3 章反应堆风格：高压能量导管与警示光柱
-      for (let x = 110; x < w; x += 240) {
-        g.fillStyle(t.pillarFill, 0.82);
-        g.fillRect(x, -pad, 36, h + pad * 2);
-        g.lineStyle(1.2, t.solidEdge, 0.24);
-        g.strokeRect(x, -pad, 36, h + pad * 2);
-        g.lineStyle(2, t.particleSecondary, 0.15);
-        g.lineBetween(x + 18, -pad, x + 18, h + pad);
+      // 第 3 章极限反应堆风格：同心反应堆核心环 + 高压冷却蜂窝 + 炽红等离子导管
+      for (let x = 90; x < w; x += 260) {
+        // 远景反应堆核心同心圆
+        const rx = x + 130;
+        const ry = x % 520 === 90 ? 250 : 470;
+        g.lineStyle(4, t.solidEdge, 0.13);
+        g.strokeCircle(rx, ry, 86);
+        g.lineStyle(2, t.particleSecondary, 0.14);
+        g.strokeCircle(rx, ry, 58);
+        g.lineStyle(1.5, 0xff9f1c, 0.16);
+        g.strokeCircle(rx, ry, 34);
+        // 辐射加强筋
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3 + 0.2;
+          g.lineBetween(
+            rx + Math.cos(ang) * 34,
+            ry + Math.sin(ang) * 34,
+            rx + Math.cos(ang) * 86,
+            ry + Math.sin(ang) * 86
+          );
+        }
+
+        // 高压能量导管柱
+        g.fillStyle(t.pillarFill, 0.86);
+        g.fillRect(x, -pad, 40, h + pad * 2);
+        g.lineStyle(1.4, t.solidEdge, 0.3);
+        g.strokeRect(x, -pad, 40, h + pad * 2);
+
+        // 导管内炽红脉冲核心与横向散热槽
+        g.lineStyle(3, t.solidEdge, 0.24);
+        g.lineBetween(x + 20, -pad, x + 20, h + pad);
+        g.lineStyle(1, t.particleSecondary, 0.2);
+        for (let y = 30; y < h - 30; y += 36) {
+          g.lineBetween(x + 6, y, x + 34, y);
+        }
       }
     } else {
       // 第 1 章实验室风格：立柱与观察窗格
@@ -256,12 +283,19 @@ export function drawSolidBlocks(
       g.lineBetween(x + 2, cy, x + w - 2, cy);
     }
 
-    // 边角铆钉点缀
-    g.fillStyle(theme.solidEdge, 0.38);
-    for (let c = 0; c < s.w; c++) {
-      for (let r = 0; r < s.h; r++) {
-        if ((c + r) % 2 === 0 && (s.w <= 10 || c % 2 === 0)) {
-          g.fillRect(x + c * tileSize + 5, y + r * tileSize + 5, 3, 3);
+    // 边角铆钉点缀 / 反应堆高压散热斜纹
+    if (theme.styleVariant === 'reactor') {
+      g.lineStyle(1.2, 0xff9f1c, 0.22);
+      for (let cx = x + 16; cx < x + w; cx += 24) {
+        g.lineBetween(cx, y + 2, cx - 10, y + h - 2);
+      }
+    } else {
+      g.fillStyle(theme.solidEdge, 0.38);
+      for (let c = 0; c < s.w; c++) {
+        for (let r = 0; r < s.h; r++) {
+          if ((c + r) % 2 === 0 && (s.w <= 10 || c % 2 === 0)) {
+            g.fillRect(x + c * tileSize + 5, y + r * tileSize + 5, 3, 3);
+          }
         }
       }
     }

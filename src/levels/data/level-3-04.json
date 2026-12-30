@@ -1,0 +1,219 @@
+{
+  "id": "3-04",
+  "chapter": 3,
+  "index": 4,
+  "name": "跃迁回廊",
+  "subtitle": "超频加速导轨直连空间传送门，在 6 台高速无人机的交叉火力中切轨突围",
+  "tileSize": 40,
+  "widthCols": 104,
+  "heightRows": 18,
+  "targetTime": 12.6,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 101,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
+  "solids": [
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 103,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 102,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 102,
+      "h": 1
+    },
+    {
+      "col": 38,
+      "row": 1,
+      "w": 2,
+      "h": 16
+    },
+    {
+      "col": 74,
+      "row": 1,
+      "w": 2,
+      "h": 16
+    }
+  ],
+  "spikes": [
+    {
+      "col": 16,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 28,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    },
+    {
+      "col": 48,
+      "row": 16,
+      "dir": "up",
+      "count": 4
+    },
+    {
+      "col": 60,
+      "row": 1,
+      "dir": "down",
+      "count": 4
+    },
+    {
+      "col": 84,
+      "row": 1,
+      "dir": "down",
+      "count": 2
+    },
+    {
+      "col": 95,
+      "row": 16,
+      "dir": "up",
+      "count": 2
+    }
+  ],
+  "cores": [
+    {
+      "id": "c1",
+      "col": 22.0,
+      "row": 1.6
+    },
+    {
+      "id": "c2",
+      "col": 55.0,
+      "row": 1.6
+    },
+    {
+      "id": "c3",
+      "col": 88.0,
+      "row": 16.3
+    }
+  ],
+  "conveyors": [
+    {
+      "id": "cv1",
+      "col": 18,
+      "row": 0,
+      "w": 8,
+      "h": 1,
+      "speedDelta": 140
+    },
+    {
+      "id": "cv2",
+      "col": 42,
+      "row": 17,
+      "w": 6,
+      "h": 1,
+      "speedDelta": 150
+    },
+    {
+      "id": "cv3",
+      "col": 64,
+      "row": 17,
+      "w": 8,
+      "h": 1,
+      "speedDelta": 150
+    },
+    {
+      "id": "cv4",
+      "col": 78,
+      "row": 0,
+      "w": 5,
+      "h": 1,
+      "speedDelta": 130
+    }
+  ],
+  "portals": [
+    {
+      "id": "p1",
+      "entryCol": 36.2,
+      "entryRow": 15.5,
+      "exitCol": 41.2,
+      "exitRow": 15.5,
+      "flipGravity": false,
+      "color": "cyan"
+    },
+    {
+      "id": "p2",
+      "entryCol": 72.2,
+      "entryRow": 15.5,
+      "exitCol": 77.2,
+      "exitRow": 2.4,
+      "flipGravity": true,
+      "color": "amber"
+    }
+  ],
+  "drones": [
+    {
+      "id": "dr1",
+      "col": 20,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.4,
+      "phaseOffset": 1.0
+    },
+    {
+      "id": "dr2",
+      "col": 32,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 2.6
+    },
+    {
+      "id": "dr3",
+      "col": 46,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 0.4
+    },
+    {
+      "id": "dr4",
+      "col": 57,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.6,
+      "phaseOffset": 3.4
+    },
+    {
+      "id": "dr5",
+      "col": 81,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.5,
+      "phaseOffset": 1.8
+    },
+    {
+      "id": "dr6",
+      "col": 91,
+      "row": 3,
+      "rangeRows": 11,
+      "speed": 2.4,
+      "phaseOffset": 1.6
+    }
+  ]
+}

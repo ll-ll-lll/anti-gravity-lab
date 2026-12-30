@@ -106,6 +106,40 @@ export interface FragileFloorDef {
   breakDelay?: number;
 }
 
+export interface PortalDef {
+  id: string;
+  entryCol: number;
+  entryRow: number;
+  exitCol: number;
+  exitRow: number;
+  /** 传送瞬间是否同步翻转重力，默认 false */
+  flipGravity?: boolean;
+  /** 配对视觉色调，默认 cyan */
+  color?: 'cyan' | 'amber' | 'violet';
+}
+
+export interface PhaseBlockDef {
+  id: string;
+  col: number;
+  row: number;
+  w: number;
+  h: number;
+  /** 实体持续秒数，默认 1.4 */
+  solidDuration?: number;
+  /** 虚化持续秒数，默认 1.4 */
+  ghostDuration?: number;
+  /** 初始相位偏移（秒），默认 0 */
+  phaseOffset?: number;
+  /** 节拍通道组（A=炽红，B=电青） */
+  group?: 'A' | 'B';
+}
+
+export interface FluxRingDef {
+  id: string;
+  col: number;
+  row: number;
+}
+
 export interface LevelSpawn {
   col: number;
   row: number;
@@ -143,6 +177,9 @@ export interface LevelData {
   conveyors?: ConveyorDef[];
   drones?: DroneDef[];
   fragileFloors?: FragileFloorDef[];
+  portals?: PortalDef[];
+  phaseBlocks?: PhaseBlockDef[];
+  fluxRings?: FluxRingDef[];
 }
 
 export interface ChapterMeta {
@@ -168,7 +205,7 @@ export const CHAPTER_META: readonly ChapterMeta[] = [
   {
     chapter: 3,
     title: '第 3 章 · 极限反应堆',
-    subtitle: '高压导管与全机关综合高速试炼',
+    subtitle: '空间传送门、相位虚实块、空中充能环与全机关高压终极试炼',
     accentColor: '#ff4d6d',
   },
 ] as const;
@@ -423,6 +460,50 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
     }
   }
 
+  const portals = (d.portals as PortalDef[] | undefined) ?? [];
+  for (const pt of portals) {
+    if (
+      typeof pt.id !== 'string' ||
+      typeof pt.entryCol !== 'number' ||
+      typeof pt.entryRow !== 'number' ||
+      typeof pt.exitCol !== 'number' ||
+      typeof pt.exitRow !== 'number'
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 portal 定义: ${JSON.stringify(pt)}`);
+    }
+  }
+
+  const phaseBlocks = (d.phaseBlocks as PhaseBlockDef[] | undefined) ?? [];
+  for (const pb of phaseBlocks) {
+    if (
+      typeof pb.id !== 'string' ||
+      typeof pb.col !== 'number' ||
+      typeof pb.row !== 'number' ||
+      typeof pb.w !== 'number' ||
+      typeof pb.h !== 'number' ||
+      pb.w <= 0 ||
+      pb.h <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 phaseBlock 定义: ${JSON.stringify(pb)}`);
+    }
+    const solidDur = pb.solidDuration ?? 1.4;
+    const ghostDur = pb.ghostDuration ?? 1.4;
+    if (solidDur <= 0.2 || ghostDur <= 0.2) {
+      throw new Error(`[${sourceLabel}] 相位块 ${pb.id} 持续时间过短`);
+    }
+  }
+
+  const fluxRings = (d.fluxRings as FluxRingDef[] | undefined) ?? [];
+  for (const fr of fluxRings) {
+    if (
+      typeof fr.id !== 'string' ||
+      typeof fr.col !== 'number' ||
+      typeof fr.row !== 'number'
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 fluxRing 定义: ${JSON.stringify(fr)}`);
+    }
+  }
+
   return {
     id,
     chapter,
@@ -446,5 +527,8 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
     conveyors,
     drones,
     fragileFloors,
+    portals,
+    phaseBlocks,
+    fluxRings,
   };
 }

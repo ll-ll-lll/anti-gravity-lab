@@ -1,0 +1,178 @@
+{
+  "id": "3-01",
+  "chapter": 3,
+  "index": 1,
+  "name": "空间折跃",
+  "subtitle": "穿过封闭反应堆隔墙的 3 组空间传送门，在瞬移与重力翻转间连续切轨",
+  "tileSize": 40,
+  "widthCols": 98,
+  "heightRows": 18,
+  "targetTime": 12.2,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 95,
+    "row": 13,
+    "w": 2,
+    "h": 4
+  },
+  "solids": [
+    {
+      "col": 0,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 97,
+      "row": 0,
+      "w": 1,
+      "h": 18
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "w": 45,
+      "h": 1
+    },
+    {
+      "col": 53,
+      "row": 0,
+      "w": 44,
+      "h": 1
+    },
+    {
+      "col": 1,
+      "row": 17,
+      "w": 47,
+      "h": 1
+    },
+    {
+      "col": 48,
+      "row": 17,
+      "w": 18,
+      "h": 1
+    },
+    {
+      "col": 70,
+      "row": 17,
+      "w": 27,
+      "h": 1
+    },
+    {
+      "col": 32,
+      "row": 1,
+      "w": 2,
+      "h": 16
+    },
+    {
+      "col": 68,
+      "row": 1,
+      "w": 2,
+      "h": 16
+    },
+    {
+      "col": 50,
+      "row": 10,
+      "w": 8,
+      "h": 1
+    }
+  ],
+  "spikes": [
+    {
+      "col": 16,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 22,
+      "row": 1,
+      "dir": "down",
+      "count": 2
+    },
+    {
+      "col": 43,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    },
+    {
+      "col": 59,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 79,
+      "row": 16,
+      "dir": "up",
+      "count": 3
+    },
+    {
+      "col": 88,
+      "row": 1,
+      "dir": "down",
+      "count": 3
+    }
+  ],
+  "cores": [
+    {
+      "id": "c1",
+      "col": 19.5,
+      "row": 1.6
+    },
+    {
+      "id": "c2",
+      "col": 54.5,
+      "row": 9.4
+    },
+    {
+      "id": "c3",
+      "col": 82.0,
+      "row": 1.6
+    }
+  ],
+  "conveyors": [
+    {
+      "id": "cv1",
+      "col": 37,
+      "row": 17,
+      "w": 8,
+      "h": 1,
+      "speedDelta": 120
+    }
+  ],
+  "portals": [
+    {
+      "id": "p1",
+      "entryCol": 30.2,
+      "entryRow": 15.5,
+      "exitCol": 35.5,
+      "exitRow": 2.4,
+      "flipGravity": true,
+      "color": "cyan"
+    },
+    {
+      "id": "p2",
+      "entryCol": 46.2,
+      "entryRow": 15.5,
+      "exitCol": 51.2,
+      "exitRow": 8.6,
+      "flipGravity": false,
+      "color": "amber"
+    },
+    {
+      "id": "p3",
+      "entryCol": 66.2,
+      "entryRow": 2.4,
+      "exitCol": 70.8,
+      "exitRow": 15.5,
+      "flipGravity": true,
+      "color": "violet"
+    }
+  ]
+}

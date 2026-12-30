@@ -34,6 +34,7 @@ export class PlayerRobot {
   private trailTimer = 0;
   private readonly trail: TrailSample[] = [];
   private invincibleVisual = false;
+  private airFlipCharged = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, initialGravity: GravityDir = 1) {
     this.gravityDir = initialGravity;
@@ -60,6 +61,15 @@ export class PlayerRobot {
 
   public setInvincibleVisual(active: boolean): void {
     this.invincibleVisual = active;
+  }
+
+  public setAirFlipCharge(charged: boolean): void {
+    this.airFlipCharged = charged;
+  }
+
+  public clearTrail(): void {
+    this.trail.length = 0;
+    this.trailGfx.clear();
   }
 
   public onFlip(newGravityDir: GravityDir): void {
@@ -164,6 +174,15 @@ export class PlayerRobot {
     if (this.invincibleVisual) {
       g.lineStyle(2, PALETTE.NEON_AMBER, 0.95);
       g.strokeCircle(0, 0, 23);
+    }
+
+    // 空中翻转充能环就绪光环（穿过第 3 章充能环后显示）
+    if (this.airFlipCharged) {
+      const chargePulse = 0.75 + 0.25 * Math.sin(this.runPhase * 2.2);
+      g.lineStyle(2.6, 0x00f5d4, 0.95 * chargePulse);
+      g.strokeCircle(0, 0, 25);
+      g.lineStyle(1.4, 0xffd166, 0.9 * chargePulse);
+      g.strokeCircle(0, 0, 28);
     }
 
     // 头顶小天线（位于背离重力的一侧）

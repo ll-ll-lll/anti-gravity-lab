@@ -2,12 +2,15 @@ import {
   ConveyorDef,
   DoorDef,
   DroneDef,
+  FluxRingDef,
   FragileFloorDef,
   GravityDir,
   GravityFieldDef,
   LaserDef,
   LevelData,
   MovingPlatformDef,
+  PhaseBlockDef,
+  PortalDef,
   SwitchDef,
 } from '../levels/types';
 import {
@@ -15,12 +18,17 @@ import {
   getDoorProgressRate,
   getDoorRect,
   getDroneHitbox,
+  getFluxRingHitbox,
   getFragileFloorRect,
   getGravityFieldRect,
   getLaserHitbox,
   getMovingPlatformRect,
+  getPhaseBlockRect,
+  getPortalEntryHitbox,
+  getPortalExitCenter,
   getSwitchHitbox,
   isLaserActive,
+  isPhaseBlockSolid,
   isPlayerStandingOnSurface,
   PixelRect,
   rectsIntersect,
@@ -60,6 +68,23 @@ export interface CompiledFragileFloor {
   breakDelay: number;
 }
 
+export interface CompiledPortal {
+  def: PortalDef;
+  entryHitbox: PixelRect;
+  exitX: number;
+  exitY: number;
+}
+
+export interface CompiledPhaseBlock {
+  def: PhaseBlockDef;
+  rect: PixelRect;
+}
+
+export interface CompiledFluxRing {
+  def: FluxRingDef;
+  hitbox: PixelRect;
+}
+
 export interface CompiledLevelGeometry {
   tileSize: number;
   worldWidth: number;
@@ -75,6 +100,9 @@ export interface CompiledLevelGeometry {
   conveyors: CompiledConveyor[];
   drones: DroneDef[];
   fragileFloors: CompiledFragileFloor[];
+  portals: CompiledPortal[];
+  phaseBlocks: CompiledPhaseBlock[];
+  fluxRings: CompiledFluxRing[];
   hasTimeDependentHazards: boolean;
   goal: PixelRect;
 }
@@ -96,6 +124,12 @@ export interface SimState {
   inFieldMask: number;
   /** 脆弱地板状态：0=完好，>0=裂纹已计时秒数，-1=已碎裂 */
   fragileTimers: number[];
+  /** 已触发的空间传送门位掩码 */
+  usedPortalsMask: number;
+  /** 已拾取的空中充能环位掩码 */
+  usedRingsMask: number;
+  /** 当前是否持有 1 次空中翻转重力充能 */
+  hasAirFlip: boolean;
   alive: boolean;
   cleared: boolean;
 }
@@ -194,6 +228,26 @@ export function compileLevelGeometry(level: LevelData): CompiledLevelGeometry {
     breakDelay: def.breakDelay ?? GAME_CONFIG.FRAGILE_BREAK_DELAY,
   }));
 
+  const portals: CompiledPortal[] = (level.portals ?? []).map((def) => {
+    const exit = getPortalExitCenter(def, ts);
+    return {
+      def,
+      entryHitbox: getPortalEntryHitbox(def, ts),
+      exitX: exit.x,
+      exitY: exit.y,
+    };
+  });
+
+  const phaseBlocks: CompiledPhaseBlock[] = (level.phaseBlocks ?? []).map((def) => ({
+    def,
+    rect: getPhaseBlockRect(def, ts),
+  }));
+
+  const fluxRings: CompiledFluxRing[] = (level.fluxRings ?? []).map((def) => ({
+    def,
+    hitbox: getFluxRingHitbox(def, ts),
+  }));
+
   const gw = (level.goal.w ?? 2) * ts;
   const gh = (level.goal.h ?? 3) * ts;
   const gx = level.goal.col * ts;
@@ -222,7 +276,11 @@ export function compileLevelGeometry(level: LevelData): CompiledLevelGeometry {
     conveyors,
     drones,
     fragileFloors,
-    hasTimeDependentHazards: hasBlinkLasers || movingPlatforms.length > 0 || drones.length > 0,
+    portals,
+    phaseBlocks,
+    fluxRings,
+    hasTimeDependentHazards:
+      hasBlinkLasers || movingPlatforms.length > 0 || drones.length > 0 || phaseBlocks.length > 0,
     goal,
   };
 }
@@ -242,13 +300,16 @@ export function createInitialSimState(level: LevelData): SimState {
     doorProgress: (level.doors ?? []).map(() => 0),
     inFieldMask: 0,
     fragileTimers: (level.fragileFloors ?? []).map(() => 0),
+    usedPortalsMask: 0,
+    usedRingsMask: 0,
+    hasAirFlip: false,
     alive: true,
     cleared: false,
   };
 }
 
 /**
- * 固定时间步长纯物理推进（与 Phaser 运行时共用全部 8 类机关参数与碰撞规则）
+ * 固定时间步长纯物理推进（与 Phaser 运行时共用全部 11 类机关参数与碰撞规则）
  */
 export function stepSimFrame(
   geom: CompiledLevelGeometry,
@@ -258,7 +319,20 @@ export function stepSimFrame(
 ): SimState {
   if (!prev.alive || prev.cleared) return prev;
 
-  let { x, y, vy, gravityDir, grounded, cooldown, time, coresMask, inFieldMask } = prev;
+  let {
+    x,
+    y,
+    vy,
+    gravityDir,
+    grounded,
+    cooldown,
+    time,
+    coresMask,
+    inFieldMask,
+    usedPortalsMask,
+    usedRingsMask,
+    hasAirFlip,
+  } = prev;
   const switchTimers = prev.switchTimers.slice();
   const doorProgress = prev.doorProgress.slice();
   const fragileTimers = prev.fragileTimers.slice();
@@ -267,7 +341,10 @@ export function stepSimFrame(
   const hh = GAME_CONFIG.PLAYER_HEIGHT / 2;
   const prevTime = time;
 
-  if (triggerFlip && grounded && cooldown <= 0) {
+  if (triggerFlip && (grounded || hasAirFlip) && cooldown <= 0) {
+    if (!grounded) {
+      hasAirFlip = false;
+    }
     gravityDir = gravityDir === 1 ? -1 : 1;
     cooldown = GAME_CONFIG.FLIP_COOLDOWN;
     vy = gravityDir * GAME_CONFIG.FLIP_INITIAL_VY;
@@ -300,7 +377,7 @@ export function stepSimFrame(
     }
   }
 
-  // 计算当前所有移动门与未碎裂脆弱地板的实心矩形
+  // 计算当前所有移动门、未碎裂脆弱地板、实体态相位块的实心矩形
   const doorRects: PixelRect[] = geom.doors.map((d, i) =>
     getDoorRect(d.def, doorProgress[i], geom.tileSize)
   );
@@ -308,6 +385,12 @@ export function stepSimFrame(
   for (let i = 0; i < geom.fragileFloors.length; i++) {
     if (fragileTimers[i] >= 0) {
       activeFragileRects.push(geom.fragileFloors[i].rect);
+    }
+  }
+  const activePhaseRects: PixelRect[] = [];
+  for (const pb of geom.phaseBlocks) {
+    if (isPhaseBlockSolid(pb.def, time)) {
+      activePhaseRects.push(pb.rect);
     }
   }
 
@@ -325,6 +408,7 @@ export function stepSimFrame(
   for (const mp of movingPlatformRects) resolveX(mp);
   for (const cv of geom.conveyors) resolveX(cv.rect);
   for (const ff of activeFragileRects) resolveX(ff);
+  for (const pb of activePhaseRects) resolveX(pb);
 
   // 2. 垂直重力积分并解算 Y 轴所有实心障碍碰撞
   vy += gravityDir * GAME_CONFIG.GRAVITY_Y * dt;
@@ -354,6 +438,7 @@ export function stepSimFrame(
   for (const mp of movingPlatformRects) resolveY(mp);
   for (const cv of geom.conveyors) resolveY(cv.rect);
   for (const ff of activeFragileRects) resolveY(ff);
+  for (const pb of activePhaseRects) resolveY(pb);
 
   const makeDeadState = (): SimState => ({
     x,
@@ -368,6 +453,9 @@ export function stepSimFrame(
     doorProgress,
     inFieldMask,
     fragileTimers,
+    usedPortalsMask,
+    usedRingsMask,
+    hasAirFlip,
     alive: false,
     cleared: false,
   });
@@ -429,6 +517,39 @@ export function stepSimFrame(
     }
   }
 
+  // 6b. 空间传送门单向折跃
+  for (let i = 0; i < geom.portals.length; i++) {
+    const bit = 1 << i;
+    if ((usedPortalsMask & bit) !== 0) continue;
+    const portal = geom.portals[i];
+    if (rectsIntersect(box, portal.entryHitbox)) {
+      usedPortalsMask |= bit;
+      x = portal.exitX;
+      y = portal.exitY;
+      grounded = false;
+      if (portal.def.flipGravity) {
+        gravityDir = gravityDir === 1 ? -1 : 1;
+        cooldown = 0.12;
+        vy = gravityDir * GAME_CONFIG.FLIP_INITIAL_VY;
+      } else {
+        vy = 0;
+      }
+      box = playerRect(x, y);
+      break;
+    }
+  }
+
+  // 6c. 空中翻转充能环拾取
+  for (let i = 0; i < geom.fluxRings.length; i++) {
+    const bit = 1 << i;
+    if ((usedRingsMask & bit) !== 0) continue;
+    if (rectsIntersect(box, geom.fluxRings[i].hitbox)) {
+      usedRingsMask |= bit;
+      hasAirFlip = true;
+      cooldown = 0;
+    }
+  }
+
   // 7. 脆弱地板触发与碎裂推进
   for (let i = 0; i < geom.fragileFloors.length; i++) {
     if (fragileTimers[i] < 0) continue;
@@ -480,6 +601,9 @@ export function stepSimFrame(
     doorProgress,
     inFieldMask,
     fragileTimers,
+    usedPortalsMask,
+    usedRingsMask,
+    hasAirFlip,
     alive: true,
     cleared,
   };
@@ -502,7 +626,7 @@ export function verifyLevelSolvable(
   const maxTimeSec =
     options?.maxTimeSec ?? Math.max(25, (geom.worldWidth / GAME_CONFIG.BASE_SPEED_X) * 2.5);
   const decisionFrames = options?.decisionFrames ?? 3; // 每 0.05s 一个决策点（20Hz 人类可操作频率）
-  const maxStates = options?.maxStates ?? 220_000;
+  const maxStates = options?.maxStates ?? 260_000;
 
   const start = createInitialSimState(level);
   const queue: SearchNode[] = [{ state: start, flipTimes: [] }];
@@ -524,8 +648,9 @@ export function verifyLevelSolvable(
 
     if (st.time > maxTimeSec) continue;
 
-    // 分支选项：不翻转；若当前着地且冷却就绪，则增加“翻转”分支
-    const actions: boolean[] = st.grounded && st.cooldown <= 0 ? [false, true] : [false];
+    // 分支选项：不翻转；若当前着地或持有空中充能且冷却就绪，则增加“翻转”分支
+    const canFlip = (st.grounded || st.hasAirFlip) && st.cooldown <= 0;
+    const actions: boolean[] = canFlip ? [false, true] : [false];
 
     for (const doFlip of actions) {
       let cur = st;
@@ -537,7 +662,7 @@ export function verifyLevelSolvable(
       if (!cur.alive) continue;
 
       const nextFlips = doFlip
-        ? [...node.flipTimes, Number(st.time.toFixed(2))]
+        ? [...node.flipTimes, Math.floor(st.time * 1000) / 1000]
         : node.flipTimes;
 
       if (cur.cleared) {
@@ -569,7 +694,7 @@ export function verifyLevelSolvable(
         continue;
       }
 
-      // 状态去重桶（包含核心掩码、开关/门、脆弱地板与时间相位）
+      // 状态去重桶（包含核心掩码、开关/门、脆弱地板、空中充能与时间相位）
       const swSig = cur.switchTimers.length
         ? cur.switchTimers.map((t) => (t < 0 ? 'P' : Math.ceil(t * 2))).join(',')
         : '';
@@ -587,7 +712,7 @@ export function verifyLevelSolvable(
       const timeSig = geom.hasTimeDependentHazards ? Math.floor(cur.time * 5) : 0;
       const key =
         `${Math.round(cur.x / 6)}|${Math.round(cur.y / 6)}|${Math.round(cur.vy / 100)}|` +
-        `${cur.gravityDir}|${cur.grounded ? 1 : 0}|${cur.cooldown > 0 ? 1 : 0}|` +
+        `${cur.gravityDir}|${cur.grounded ? 1 : 0}|${cur.hasAirFlip ? 1 : 0}|${cur.cooldown > 0 ? 1 : 0}|` +
         `${cur.coresMask}|${cur.inFieldMask}|${swSig}|${doorSig}|${fragileSig}|${timeSig}`;
 
       if (visited.has(key)) continue;
