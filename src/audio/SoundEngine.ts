@@ -1,22 +1,132 @@
-import { loadSaveData, setMutedPreference } from '../utils/storage';
+import { loadSaveData, setBgmMutedPreference, setMutedPreference } from '../utils/storage';
+
+export type BgmTheme = 'menu' | 'ch1' | 'ch2' | 'ch3' | 'endless';
+
+interface BgmTrackSpec {
+  bpm: number;
+  bass: readonly (number | null)[];
+  arp: readonly (number | null)[];
+  kick: readonly number[];
+  snare: readonly number[];
+  hat: readonly number[];
+  bassWave: OscillatorType;
+  arpWave: OscillatorType;
+  bassGain: number;
+  arpGain: number;
+}
+
+function midiToFreq(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+// 16 步（每步 16 分音符）纯程序化电子配乐乐谱，各章风格鲜明
+const BGM_TRACKS: Record<BgmTheme, BgmTrackSpec> = {
+  // 主菜单 / 选关：柔和深邃的反重力实验室环境琶音 (106 BPM, A minor)
+  menu: {
+    bpm: 106,
+    bass: [45, null, null, null, 45, null, null, null, 41, null, null, null, 43, null, null, null],
+    arp: [57, null, 60, null, 64, null, 67, null, 64, null, 60, null, 62, null, 67, null],
+    kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+    snare: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    hat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+    bassWave: 'sine',
+    arpWave: 'triangle',
+    bassGain: 0.08,
+    arpGain: 0.045,
+  },
+  // 第 1 章：冷青蓝 Synthwave 脉动电音 (120 BPM, A minor)
+  ch1: {
+    bpm: 120,
+    bass: [45, 45, null, 45, 48, 48, null, 45, 41, 41, null, 41, 43, 43, 47, 43],
+    arp: [69, 64, 60, 64, 69, 64, 67, 64, 65, 60, 57, 60, 67, 62, 59, 62],
+    kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    hat: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+    bassWave: 'triangle',
+    arpWave: 'sine',
+    bassGain: 0.11,
+    arpGain: 0.055,
+  },
+  // 第 2 章：工业传导工坊 重节奏切分电音 (130 BPM, D minor)
+  ch2: {
+    bpm: 130,
+    bass: [38, null, 38, 41, 38, null, 45, null, 36, null, 36, 40, 34, null, 33, 36],
+    arp: [62, null, 65, 69, null, 65, 62, 69, 60, null, 64, 67, 58, 62, 65, 69],
+    kick: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    hat: [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1],
+    bassWave: 'sawtooth',
+    arpWave: 'square',
+    bassGain: 0.065,
+    arpGain: 0.035,
+  },
+  // 第 3 章：极限反应堆 高压 142 BPM 赛博过载电音 (E minor)
+  ch3: {
+    bpm: 142,
+    bass: [40, 40, 43, 40, 45, 40, 47, 45, 40, 40, 48, 47, 43, 45, 47, 43],
+    arp: [64, 67, 71, 76, 71, 67, 64, 71, 67, 71, 74, 79, 76, 74, 71, 67],
+    kick: [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0],
+    snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+    hat: [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
+    bassWave: 'sawtooth',
+    arpWave: 'triangle',
+    bassGain: 0.072,
+    arpGain: 0.052,
+  },
+  // 无尽极限模式：146 BPM 极速反应堆赛博冲刺 (F# minor)
+  endless: {
+    bpm: 146,
+    bass: [42, 42, 45, 42, 49, 47, 45, 42, 38, 38, 40, 42, 45, 47, 49, 47],
+    arp: [66, 69, 73, 78, 73, 69, 73, 76, 62, 66, 69, 74, 73, 71, 69, 66],
+    kick: [1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0],
+    snare: [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1],
+    hat: [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+    bassWave: 'sawtooth',
+    arpWave: 'triangle',
+    bassGain: 0.072,
+    arpGain: 0.052,
+  },
+};
 
 /**
- * 纯 Web Audio API 动态音效合成器（零外部音频依赖）
- * 自动在首次用户交互时创建并解锁 AudioContext。
+ * 纯 Web Audio API 动态音效 + 多章节程序化电子 BGM 合成器（零外部音频依赖）
  */
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted: boolean = false;
+  private bgmMuted: boolean = false;
   private noiseBuffer: AudioBuffer | null = null;
+
+  // BGM 步进音序器状态
+  private currentTheme: BgmTheme | null = null;
+  private bgmTimer: number | null = null;
+  private bgmStep = 0;
+  private nextStepTime = 0;
+  private bgmMasterGain: GainNode | null = null;
+  private bgmDucked = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      this.muted = loadSaveData().muted;
+      const save = loadSaveData();
+      this.muted = save.muted;
+      this.bgmMuted = save.bgmMuted;
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.pauseScheduler();
+        } else if (this.currentTheme && !this.bgmMuted) {
+          this.startScheduler();
+        }
+      });
     }
   }
 
   public isMuted(): boolean {
     return this.muted;
+  }
+
+  public isBgmMuted(): boolean {
+    return this.bgmMuted;
   }
 
   public toggleMute(): boolean {
@@ -29,7 +139,62 @@ class SoundEngine {
     return this.muted;
   }
 
-  /** 首次用户交互后调用以解锁 AudioContext */
+  public toggleBgm(): boolean {
+    this.bgmMuted = !this.bgmMuted;
+    setBgmMutedPreference(this.bgmMuted);
+    if (this.bgmMuted) {
+      this.pauseScheduler();
+    } else {
+      this.unlock();
+      if (this.currentTheme) {
+        this.startScheduler();
+      }
+      this.playUiClick();
+    }
+    return this.bgmMuted;
+  }
+
+  public playBgm(theme: BgmTheme): void {
+    if (this.currentTheme === theme && this.bgmTimer !== null) {
+      return;
+    }
+    this.currentTheme = theme;
+    this.bgmStep = 0;
+    if (!this.bgmMuted) {
+      this.startScheduler();
+    }
+  }
+
+  public playChapterBgm(chapter: number): void {
+    if (chapter === 2) this.playBgm('ch2');
+    else if (chapter === 3) this.playBgm('ch3');
+    else this.playBgm('ch1');
+  }
+
+  public stopBgm(): void {
+    this.currentTheme = null;
+    this.pauseScheduler();
+  }
+
+  public setBgmDucked(ducked: boolean): void {
+    this.bgmDucked = ducked;
+    if (this.bgmMasterGain && this.ctx) {
+      this.bgmMasterGain.gain.setTargetAtTime(ducked ? 0.35 : 1.0, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  /** 移动端轻微触感震动反馈（不支持时静默忽略） */
+  public vibrate(pattern: number | number[]): void {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch {
+        // 忽略受限浏览器异常
+      }
+    }
+  }
+
+  /** 首次用户交互后调用以解锁 AudioContext 并启动待播 BGM */
   public unlock(): void {
     if (typeof window === 'undefined') return;
     if (!this.ctx) {
@@ -38,12 +203,178 @@ class SoundEngine {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
+      this.bgmMasterGain = this.ctx.createGain();
+      this.bgmMasterGain.gain.value = this.bgmDucked ? 0.35 : 1.0;
+      this.bgmMasterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {
-        // 浏览器策略阻止时等待下次交互
-      });
+      this.ctx
+        .resume()
+        .then(() => {
+          if (this.currentTheme && !this.bgmMuted) {
+            this.startScheduler();
+          }
+        })
+        .catch(() => {
+          // 浏览器策略阻止时等待下次交互
+        });
+    } else if (this.currentTheme && !this.bgmMuted && this.bgmTimer === null) {
+      this.startScheduler();
     }
+  }
+
+  private startScheduler(): void {
+    if (typeof window === 'undefined' || this.bgmMuted || !this.currentTheme) return;
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.bgmTimer !== null) return;
+
+    this.nextStepTime = this.ctx.currentTime + 0.04;
+    this.bgmTimer = window.setInterval(() => this.scheduleBgmSteps(), 55);
+  }
+
+  private pauseScheduler(): void {
+    if (this.bgmTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  private scheduleBgmSteps(): void {
+    if (!this.ctx || !this.bgmMasterGain || !this.currentTheme || this.bgmMuted) return;
+    if (this.ctx.state !== 'running') return;
+
+    const spec = BGM_TRACKS[this.currentTheme];
+    const stepDur = 60 / spec.bpm / 4; // 16 分音符步长
+    const lookahead = 0.16;
+
+    while (this.nextStepTime < this.ctx.currentTime + lookahead) {
+      const idx = this.bgmStep % 16;
+      const t = this.nextStepTime;
+
+      const bassNote = spec.bass[idx];
+      if (bassNote !== null) {
+        this.scheduleSynthNote(
+          t,
+          midiToFreq(bassNote),
+          spec.bassWave,
+          spec.bassGain,
+          stepDur * 1.4,
+          680
+        );
+      }
+
+      const arpNote = spec.arp[idx];
+      if (arpNote !== null) {
+        this.scheduleSynthNote(
+          t,
+          midiToFreq(arpNote),
+          spec.arpWave,
+          spec.arpGain,
+          stepDur * 0.9,
+          2600
+        );
+      }
+
+      if (spec.kick[idx]) {
+        this.scheduleKick(t, 0.13);
+      }
+      if (spec.snare[idx]) {
+        this.scheduleSnare(t, 0.055);
+      }
+      if (spec.hat[idx]) {
+        this.scheduleHat(t, 0.028);
+      }
+
+      this.nextStepTime += stepDur;
+      this.bgmStep = (this.bgmStep + 1) % 64;
+    }
+  }
+
+  private scheduleSynthNote(
+    time: number,
+    freq: number,
+    wave: OscillatorType,
+    volume: number,
+    duration: number,
+    cutoffHz: number
+  ): void {
+    if (!this.ctx || !this.bgmMasterGain) return;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoffHz, time);
+
+    gain.gain.setValueAtTime(0.0008, time);
+    gain.gain.linearRampToValueAtTime(volume, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+
+    osc.start(time);
+    osc.stop(time + duration + 0.02);
+  }
+
+  private scheduleKick(time: number, volume: number): void {
+    if (!this.ctx || !this.bgmMasterGain) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+
+    osc.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + 0.14);
+  }
+
+  private scheduleSnare(time: number, volume: number): void {
+    if (!this.ctx || !this.bgmMasterGain) return;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(this.ctx);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1750, time);
+    filter.Q.setValueAtTime(1.1, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    noise.start(time);
+    noise.stop(time + 0.11);
+  }
+
+  private scheduleHat(time: number, volume: number): void {
+    if (!this.ctx || !this.bgmMasterGain) return;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(this.ctx);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(6500, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    noise.start(time);
+    noise.stop(time + 0.045);
   }
 
   private getReadyContext(): AudioContext | null {
@@ -71,6 +402,7 @@ class SoundEngine {
 
   /** 重力翻转音效：根据翻转方向呈现上升/下降磁力扫频 */
   public playFlip(newGravityDir: 1 | -1): void {
+    this.vibrate(10);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 
@@ -103,7 +435,6 @@ class SoundEngine {
     osc.stop(now + 0.16);
     sub.stop(now + 0.16);
 
-    // 轻质气压瞬态噪声
     const noise = ctx.createBufferSource();
     noise.buffer = this.getNoiseBuffer(ctx);
     const filter = ctx.createBiquadFilter();
@@ -123,12 +454,13 @@ class SoundEngine {
 
   /** 拾取能量核心音效：清脆的双音霓虹和弦 */
   public playCore(collectedCount = 1): void {
+    this.vibrate(14);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
     const baseFreqs = [659.25, 783.99, 987.77]; // E5, G5, B5
-    const f1 = baseFreqs[Math.min(Math.max(collectedCount - 1, 0), 2)];
+    const f1 = baseFreqs[Math.min(Math.max((collectedCount - 1) % 3, 0), 2)];
     const f2 = f1 * 1.5;
 
     [f1, f2].forEach((freq, idx) => {
@@ -172,6 +504,7 @@ class SoundEngine {
 
   /** 死亡爆裂音效：电子短路噪波 + 急速下坠低频 */
   public playDeath(): void {
+    this.vibrate([22, 18, 28]);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 
@@ -211,11 +544,12 @@ class SoundEngine {
 
   /** 过关音效：明亮的科幻上升琶音 */
   public playClear(): void {
+    this.vibrate([15, 30, 25]);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
       const t = now + i * 0.075;
       const osc = ctx.createOscillator();
@@ -272,6 +606,7 @@ class SoundEngine {
 
   /** 空间传送门折跃音效：双频空间折叠脉冲 */
   public playPortal(): void {
+    this.vibrate(16);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 
@@ -305,6 +640,7 @@ class SoundEngine {
 
   /** 空中充能环拾取音效：清亮上升电弧充能音 */
   public playFluxCharge(): void {
+    this.vibrate(15);
     const ctx = this.getReadyContext();
     if (!ctx) return;
 

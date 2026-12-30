@@ -26,6 +26,8 @@ export class WarpPortalEntity {
   public readonly entryCenter: { x: number; y: number };
   public readonly tetherGfx: Phaser.GameObjects.Graphics;
   public readonly gfx: Phaser.GameObjects.Graphics;
+  public readonly entryLabel: Phaser.GameObjects.Text;
+  public readonly exitLabel: Phaser.GameObjects.Text;
   public readonly accentColor: number;
   public triggered = false;
   private flashTimer = 0;
@@ -47,7 +49,7 @@ export class WarpPortalEntity {
 
     // 标号徽章，便于高速奔跑时一眼分辨配对入口/出口
     const tag = def.flipGravity ? `${index + 1}⇅` : `${index + 1}`;
-    scene.add
+    this.entryLabel = scene.add
       .text(this.entryCenter.x, this.entryCenter.y - 46, `IN ${tag}`, {
         fontSize: '11px',
         fontStyle: 'bold',
@@ -55,7 +57,7 @@ export class WarpPortalEntity {
       })
       .setOrigin(0.5)
       .setDepth(14);
-    scene.add
+    this.exitLabel = scene.add
       .text(this.exitCenter.x, this.exitCenter.y - 46, `OUT ${tag}`, {
         fontSize: '11px',
         fontStyle: 'bold',
@@ -65,6 +67,13 @@ export class WarpPortalEntity {
       .setDepth(14);
 
     this.render(0, 0);
+  }
+
+  public destroy(): void {
+    this.tetherGfx.destroy();
+    this.gfx.destroy();
+    this.entryLabel.destroy();
+    this.exitLabel.destroy();
   }
 
   private drawTether(color: number): void {

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { soundEngine } from '../audio/SoundEngine';
 import { LabBackground } from '../entities/LabVisuals';
 import { CHAPTER_META, getLevelsByChapter } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
@@ -33,6 +34,8 @@ export class LevelSelectScene extends Phaser.Scene {
     gameHudDom.unmountGameplay();
     this.scale.refresh();
     applyHiDpiCamera(this);
+    soundEngine.setBgmDucked(false);
+    soundEngine.playBgm('menu');
     this.rebuildBackground();
 
     // 标题与返回

@@ -166,6 +166,11 @@
         color: #ff2a85;
       }
 
+      .hud-gravity-label.charged {
+        color: #ffd166;
+        text-shadow: 0 0 10px rgba(0, 245, 212, 0.9), 0 0 4px rgba(255, 209, 102, 0.9);
+      }
+
       .hud-cd-track {
         width: 54px;
         height: 4px;
@@ -183,6 +188,10 @@
 
       .hud-cd-fill.up {
         background: #ff2a85;
+      }
+
+      .hud-cd-fill.charged {
+        background: linear-gradient(90deg, #00f5d4, #ffd166);
       }
 
       .hud-btn {
@@ -212,6 +221,11 @@
       .hud-btn:active {
         transform: scale(0.96);
         background: rgba(0, 245, 212, 0.28);
+      }
+
+      .hud-btn.muted-off {
+        border-color: rgba(135, 162, 196, 0.45);
+        color: #87a2c4;
       }
 
       .hud-btn-label {
@@ -258,10 +272,10 @@
         text-align: center;
         padding: 14px 24px;
         border-radius: 14px;
-        background: rgba(7, 15, 32, 0.88);
+        background: rgba(7, 15, 32, 0.9);
         border: 2px solid #00f5d4;
         box-shadow: 0 0 28px rgba(0, 245, 212, 0.35);
-        max-width: calc(100vw - 32px);
+        max-width: min(560px, calc(100vw - 28px));
       }
 
       #start-banner.visible {
@@ -279,7 +293,68 @@
       .start-banner-sub {
         margin-top: 6px;
         font-size: 13px;
-        color: #9bb4d4;
+        color: #b4cbe8;
+        line-height: 1.45;
+      }
+
+      .start-banner-hints {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .start-banner-hints:empty {
+        display: none;
+      }
+
+      .hint-chip {
+        font-size: 12px;
+        font-weight: 600;
+        color: #eaf6ff;
+        background: rgba(0, 245, 212, 0.14);
+        border: 1px solid rgba(0, 245, 212, 0.42);
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+      }
+
+      .hint-chip.warm {
+        background: rgba(255, 183, 3, 0.15);
+        border-color: rgba(255, 183, 3, 0.5);
+        color: #ffe299;
+      }
+
+      .hint-chip.hot {
+        background: rgba(255, 77, 109, 0.18);
+        border-color: rgba(255, 77, 109, 0.55);
+        color: #ffb8c6;
+      }
+
+      /* 里程碑/新纪录顶部轻浮标（用于无尽模式提速提示） */
+      #milestone-toast {
+        display: none;
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 26;
+        padding: 7px 18px;
+        border-radius: 999px;
+        background: rgba(15, 10, 28, 0.9);
+        border: 1.5px solid #ffb703;
+        color: #ffe299;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        box-shadow: 0 0 22px rgba(255, 183, 3, 0.4);
+        white-space: nowrap;
+      }
+
+      #milestone-toast.visible {
+        display: block;
       }
 
       @keyframes pulseGlow {
@@ -583,6 +658,9 @@
             <span class="hud-core-gem">◆</span>
             <span class="hud-core-gem">◆</span>
           </div>
+          <div id="hud-endless-cores" class="hud-cores" style="display: none; color: #ffc857; font-weight: 700;">
+            ◆ <span id="hud-endless-core-count">0</span>
+          </div>
           <div class="hud-gravity">
             <span id="hud-gravity-label" class="hud-gravity-label">重力 ↓</span>
             <div class="hud-cd-track">
@@ -593,13 +671,16 @@
 
         <div class="hud-row hud-center">
           <div id="hud-timer" class="hud-timer">00.00s / 9.8s</div>
-          <div class="hud-stats">
+          <div id="hud-stats" class="hud-stats">
             <span>尝试 <strong id="hud-attempts">1</strong></span>
             <span>死亡 <strong id="hud-deaths">0</strong></span>
           </div>
         </div>
 
         <div class="hud-row hud-right">
+          <button id="hud-btn-bgm" class="hud-btn" type="button" aria-label="开关背景音乐">
+            <span id="hud-bgm-icon">🎵</span><span class="hud-btn-label">音乐</span>
+          </button>
           <button id="hud-btn-mute" class="hud-btn" type="button" aria-label="开关音效">
             <span id="hud-mute-icon">🔊</span><span class="hud-btn-label">音效</span>
           </button>
@@ -614,9 +695,11 @@
 
       <main id="game-stage">
         <div id="game-root"></div>
+        <div id="milestone-toast" role="status" aria-live="polite"></div>
         <div id="start-banner" role="status" aria-live="polite">
-          <div class="start-banner-title">按 空格 / ↑ / 点击屏幕 开始奔跑</div>
-          <div class="start-banner-sub">开始后角色将自动向右移动 · 着地时可翻转重力</div>
+          <div id="start-banner-title" class="start-banner-title">按 空格 / ↑ / 点击屏幕 开始奔跑</div>
+          <div id="start-banner-sub" class="start-banner-sub">开始后角色将自动向右移动 · 着地时可翻转重力</div>
+          <div id="start-banner-hints" class="start-banner-hints"></div>
         </div>
         <div id="mobile-tap-hint">点击屏幕任意空白处翻转重力</div>
         <div id="dev-bar"></div>

@@ -2,9 +2,15 @@ import { GravityDir } from '../levels/types';
 
 export interface HudCallbacks {
   onToggleMute: () => boolean;
+  onToggleBgm: () => boolean;
   onRestart: () => void;
   onTogglePause: () => void;
   onStageTap: () => void;
+}
+
+export interface MechanicHintChip {
+  text: string;
+  tone?: 'cool' | 'warm' | 'hot';
 }
 
 export interface ClearModalData {
@@ -17,6 +23,7 @@ export interface ClearModalData {
   starDetails: [boolean, boolean, boolean];
   attemptCount: number;
   deathCount: number;
+  isNewBestTime?: boolean;
   hasNextLevel: boolean;
   onReplay: () => void;
   onNext: () => void;
@@ -27,8 +34,22 @@ export interface PauseModalData {
   pausedDuringDeath: boolean;
   attemptCount: number;
   deathCount: number;
+  isEndless?: boolean;
+  endlessDistance?: number;
   onResume: () => void;
   onRestart: () => void;
+  onLevelSelect: () => void;
+  onMainMenu: () => void;
+}
+
+export interface EndlessOverModalData {
+  distanceMeters: number;
+  bestDistance: number;
+  isNewBest: boolean;
+  coresCollected: number;
+  maxSpeedMult: number;
+  flipCount: number;
+  onReplay: () => void;
   onLevelSelect: () => void;
   onMainMenu: () => void;
 }
@@ -37,27 +58,39 @@ export interface PauseModalData {
  * 响应式 DOM HUD 与弹窗管理器：
  * - 在桌面、390×844 竖屏与 844×390 横屏下保持 HUD 无重叠且所有按钮触控区 >= 44×44px
  * - 顶部按钮独立拦截指针事件，绝不误触翻转；点击画布/空白区域触发翻转或开跑
+ * - 同时支持标准关卡模式与无尽极限模式
  */
 class GameHudDom {
   private callbacks: HudCallbacks | null = null;
   private initialized = false;
   private stageBound = false;
+  private toastTimer: number | null = null;
 
   private hudEl!: HTMLElement;
   private stageEl!: HTMLElement;
   private levelCodeEl!: HTMLElement;
   private levelNameEl!: HTMLElement;
+  private coresContainerEl!: HTMLElement;
   private coreEls: HTMLElement[] = [];
+  private endlessCoresEl!: HTMLElement;
+  private endlessCoreCountEl!: HTMLElement;
   private timerEl!: HTMLElement;
+  private statsEl!: HTMLElement;
   private attemptsEl!: HTMLElement;
   private deathsEl!: HTMLElement;
   private gravityLabelEl!: HTMLElement;
   private cdFillEl!: HTMLElement;
+  private bgmBtn!: HTMLButtonElement;
+  private bgmIconEl!: HTMLElement;
   private muteBtn!: HTMLButtonElement;
   private muteIconEl!: HTMLElement;
   private restartBtn!: HTMLButtonElement;
   private pauseBtn!: HTMLButtonElement;
   private startBannerEl!: HTMLElement;
+  private startBannerTitleEl!: HTMLElement;
+  private startBannerSubEl!: HTMLElement;
+  private startBannerHintsEl!: HTMLElement;
+  private milestoneToastEl!: HTMLElement;
   private mobileHintEl!: HTMLElement;
   private devBarEl!: HTMLElement;
   private modalEl!: HTMLElement;
@@ -75,25 +108,42 @@ class GameHudDom {
     this.stageEl = stage;
     this.levelCodeEl = document.getElementById('hud-level-code')!;
     this.levelNameEl = document.getElementById('hud-level-name')!;
+    this.coresContainerEl = document.getElementById('hud-cores')!;
     this.coreEls = Array.from(document.querySelectorAll('#hud-cores .hud-core-gem'));
+    this.endlessCoresEl = document.getElementById('hud-endless-cores')!;
+    this.endlessCoreCountEl = document.getElementById('hud-endless-core-count')!;
     this.timerEl = document.getElementById('hud-timer')!;
+    this.statsEl = document.getElementById('hud-stats')!;
     this.attemptsEl = document.getElementById('hud-attempts')!;
     this.deathsEl = document.getElementById('hud-deaths')!;
     this.gravityLabelEl = document.getElementById('hud-gravity-label')!;
     this.cdFillEl = document.getElementById('hud-cd-fill')!;
+    this.bgmBtn = document.getElementById('hud-btn-bgm') as HTMLButtonElement;
+    this.bgmIconEl = document.getElementById('hud-bgm-icon')!;
     this.muteBtn = document.getElementById('hud-btn-mute') as HTMLButtonElement;
     this.muteIconEl = document.getElementById('hud-mute-icon')!;
     this.restartBtn = document.getElementById('hud-btn-restart') as HTMLButtonElement;
     this.pauseBtn = document.getElementById('hud-btn-pause') as HTMLButtonElement;
     this.startBannerEl = document.getElementById('start-banner')!;
+    this.startBannerTitleEl = document.getElementById('start-banner-title')!;
+    this.startBannerSubEl = document.getElementById('start-banner-sub')!;
+    this.startBannerHintsEl = document.getElementById('start-banner-hints')!;
+    this.milestoneToastEl = document.getElementById('milestone-toast')!;
     this.mobileHintEl = document.getElementById('mobile-tap-hint')!;
     this.devBarEl = document.getElementById('dev-bar')!;
     this.modalEl = document.getElementById('game-modal')!;
     this.modalCardEl = document.getElementById('game-modal-card')!;
 
-    // 阻止顶部 HUD 区域任何指针事件冒泡或触发翻转
     this.hudEl.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+    });
+
+    this.bgmBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.bgmBtn.blur();
+      if (!this.callbacks) return;
+      const bgmMuted = this.callbacks.onToggleBgm();
+      this.setBgmMuted(bgmMuted);
     });
 
     this.muteBtn.addEventListener('click', (e) => {
@@ -116,7 +166,6 @@ class GameHudDom {
       this.callbacks?.onTogglePause();
     });
 
-    // 空白区域与画布统一触控翻转（仅在 GameScene 挂载回调且无弹窗时生效）
     if (!this.stageBound) {
       this.stageBound = true;
       this.stageEl.addEventListener('pointerdown', (e) => {
@@ -139,15 +188,43 @@ class GameHudDom {
     levelId: string,
     levelName: string,
     muted: boolean,
+    bgmMuted: boolean,
     callbacks: HudCallbacks
   ): void {
     if (!this.ensureInit()) return;
     this.callbacks = callbacks;
     this.levelCodeEl.textContent = levelId;
     this.levelNameEl.textContent = levelName;
+    this.coresContainerEl.style.display = 'inline-flex';
+    this.endlessCoresEl.style.display = 'none';
+    this.statsEl.innerHTML = `<span>尝试 <strong id="hud-attempts">1</strong></span><span>死亡 <strong id="hud-deaths">0</strong></span>`;
+    this.attemptsEl = document.getElementById('hud-attempts')!;
+    this.deathsEl = document.getElementById('hud-deaths')!;
     this.setMuted(muted);
+    this.setBgmMuted(bgmMuted);
     this.hudEl.classList.add('visible');
     this.mobileHintEl.classList.add('visible');
+    this.hideToast();
+    this.hideModal();
+  }
+
+  public mountEndless(
+    muted: boolean,
+    bgmMuted: boolean,
+    callbacks: HudCallbacks
+  ): void {
+    if (!this.ensureInit()) return;
+    this.callbacks = callbacks;
+    this.levelCodeEl.textContent = '∞';
+    this.levelNameEl.textContent = '无尽反应堆';
+    this.coresContainerEl.style.display = 'none';
+    this.endlessCoresEl.style.display = 'inline-flex';
+    this.endlessCoreCountEl.textContent = '0';
+    this.setMuted(muted);
+    this.setBgmMuted(bgmMuted);
+    this.hudEl.classList.add('visible');
+    this.mobileHintEl.classList.add('visible');
+    this.hideToast();
     this.hideModal();
   }
 
@@ -158,12 +235,20 @@ class GameHudDom {
     this.startBannerEl.classList.remove('visible');
     this.mobileHintEl.classList.remove('visible');
     this.devBarEl.classList.remove('visible');
+    this.hideToast();
     this.hideModal();
   }
 
   public setMuted(muted: boolean): void {
     if (!this.ensureInit()) return;
     this.muteIconEl.textContent = muted ? '🔇' : '🔊';
+    this.muteBtn.classList.toggle('muted-off', muted);
+  }
+
+  public setBgmMuted(bgmMuted: boolean): void {
+    if (!this.ensureInit()) return;
+    this.bgmIconEl.textContent = bgmMuted ? '🔇' : '🎵';
+    this.bgmBtn.classList.toggle('muted-off', bgmMuted);
   }
 
   public setCores(count: number): void {
@@ -181,23 +266,84 @@ class GameHudDom {
 
   public setRunStats(attempts: number, deaths: number): void {
     if (!this.ensureInit()) return;
-    this.attemptsEl.textContent = String(attempts);
-    this.deathsEl.textContent = String(deaths);
+    if (this.attemptsEl) this.attemptsEl.textContent = String(attempts);
+    if (this.deathsEl) this.deathsEl.textContent = String(deaths);
   }
 
-  public setGravity(dir: GravityDir, readyRatio: number): void {
+  public setEndlessStats(
+    distanceM: number,
+    bestDistanceM: number,
+    cores: number,
+    speedMult: number
+  ): void {
+    if (!this.ensureInit()) return;
+    this.endlessCoreCountEl.textContent = String(cores);
+    this.timerEl.textContent = `${distanceM}m`;
+    this.timerEl.classList.remove('over');
+    this.statsEl.innerHTML = `<span>最佳 <strong>${Math.max(distanceM, bestDistanceM)}m</strong></span><span>速度 <strong>${speedMult.toFixed(2)}×</strong></span>`;
+  }
+
+  public setGravity(dir: GravityDir, readyRatio: number, airFlipCharged = false): void {
     if (!this.ensureInit()) return;
     const isUp = dir === -1;
-    this.gravityLabelEl.textContent = isUp ? '重力 ↑' : '重力 ↓';
-    this.gravityLabelEl.classList.toggle('up', isUp);
-    this.cdFillEl.classList.toggle('up', isUp);
-    const clamped = Math.max(0, Math.min(1, readyRatio));
+    this.gravityLabelEl.textContent = airFlipCharged
+      ? '⇅ 空中充能'
+      : isUp
+        ? '重力 ↑'
+        : '重力 ↓';
+    this.gravityLabelEl.classList.toggle('up', isUp && !airFlipCharged);
+    this.gravityLabelEl.classList.toggle('charged', airFlipCharged);
+    this.cdFillEl.classList.toggle('up', isUp && !airFlipCharged);
+    this.cdFillEl.classList.toggle('charged', airFlipCharged);
+    const clamped = airFlipCharged ? 1 : Math.max(0, Math.min(1, readyRatio));
     this.cdFillEl.style.transform = `scaleX(${clamped})`;
+  }
+
+  public setStartBannerContent(
+    subtitle?: string,
+    hints: MechanicHintChip[] = [],
+    title = '按 空格 / ↑ / 点击屏幕 开始奔跑'
+  ): void {
+    if (!this.ensureInit()) return;
+    this.startBannerTitleEl.textContent = title;
+    this.startBannerSubEl.textContent =
+      subtitle && subtitle.trim()
+        ? subtitle
+        : '开始后角色将自动向右移动 · 着地时可翻转重力';
+    this.startBannerHintsEl.innerHTML = '';
+    for (const h of hints) {
+      const chip = document.createElement('span');
+      chip.className = `hint-chip ${h.tone === 'warm' ? 'warm' : h.tone === 'hot' ? 'hot' : ''}`.trim();
+      chip.textContent = h.text;
+      this.startBannerHintsEl.append(chip);
+    }
   }
 
   public setWaitingToStart(waiting: boolean): void {
     if (!this.ensureInit()) return;
     this.startBannerEl.classList.toggle('visible', waiting);
+  }
+
+  public showMilestoneToast(text: string, durationMs = 2200): void {
+    if (!this.ensureInit()) return;
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+    }
+    this.milestoneToastEl.textContent = text;
+    this.milestoneToastEl.classList.add('visible');
+    this.toastTimer = window.setTimeout(() => {
+      this.milestoneToastEl.classList.remove('visible');
+      this.toastTimer = null;
+    }, durationMs);
+  }
+
+  public hideToast(): void {
+    if (!this.ensureInit()) return;
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+    this.milestoneToastEl.classList.remove('visible');
   }
 
   public setDevText(text: string | null): void {
@@ -216,13 +362,15 @@ class GameHudDom {
 
     const title = document.createElement('div');
     title.className = 'modal-title';
-    title.textContent = '实验暂停';
+    title.textContent = data.isEndless ? '无尽模式已暂停' : '实验暂停';
 
     const sub = document.createElement('div');
     sub.className = 'modal-sub';
-    sub.textContent = data.pausedDuringDeath
-      ? '已于碰撞瞬间暂停，继续将立即重生并开始下一次尝试'
-      : `当前进度：第 ${data.attemptCount} 次尝试 · 已死亡 ${data.deathCount} 次`;
+    sub.textContent = data.isEndless
+      ? `当前已冲刺 ${data.endlessDistance ?? 0} 米`
+      : data.pausedDuringDeath
+        ? '已于碰撞瞬间暂停，继续将立即重生并开始下一次尝试'
+        : `当前进度：第 ${data.attemptCount} 次尝试 · 已死亡 ${data.deathCount} 次`;
 
     const actions = document.createElement('div');
     actions.className = 'modal-actions stack';
@@ -240,9 +388,9 @@ class GameHudDom {
     };
 
     actions.append(
-      mkBtn('▶ 继续实验', '', data.onResume),
-      mkBtn('↻ 重新开始当前关', '', data.onRestart),
-      mkBtn('☰ 选择关卡', 'magenta', data.onLevelSelect),
+      mkBtn('▶ 继续冲刺', '', data.onResume),
+      mkBtn(data.isEndless ? '↻ 重新开始无尽挑战' : '↻ 重新开始当前关', '', data.onRestart),
+      mkBtn('☰ 关卡模式选关', 'magenta', data.onLevelSelect),
       mkBtn('⌂ 返回主菜单', 'muted', data.onMainMenu)
     );
 
@@ -260,7 +408,9 @@ class GameHudDom {
 
     const sub = document.createElement('div');
     sub.className = 'modal-sub';
-    sub.textContent = data.levelName;
+    sub.textContent = data.isNewBestTime
+      ? `${data.levelName}  ·  ★ 刷新最快纪录（幽灵残影已更新）`
+      : data.levelName;
 
     const stars = document.createElement('div');
     stars.className = 'modal-stars';
@@ -324,9 +474,63 @@ class GameHudDom {
 
     const foot = document.createElement('div');
     foot.className = 'modal-footnote';
-    foot.textContent = '成绩已自动保存（Enter/Space 重玩 · Esc 返回选关）';
+    foot.textContent = '成绩与最佳幽灵轨迹已保存（Enter/Space 下一关 · Esc 返回选关）';
 
     this.modalCardEl.append(title, sub, stars, list, stats, actions, foot);
+    this.modalEl.classList.add('visible');
+  }
+
+  public showEndlessOverModal(data: EndlessOverModalData): void {
+    if (!this.ensureInit()) return;
+    this.modalCardEl.innerHTML = '';
+
+    const title = document.createElement('div');
+    title.className = 'modal-title';
+    title.textContent = data.isNewBest ? '★ 无尽模式 · 刷新纪录！' : '无尽极限 · 冲刺结束';
+
+    const sub = document.createElement('div');
+    sub.className = 'modal-sub';
+    sub.textContent = `历史最高距离：${data.bestDistance} 米`;
+
+    const dist = document.createElement('div');
+    dist.className = 'modal-stars';
+    dist.style.fontSize = '38px';
+    dist.style.letterSpacing = '2px';
+    dist.textContent = `${data.distanceMeters} m`;
+
+    const stats = document.createElement('div');
+    stats.className = 'modal-stats-bar';
+    stats.innerHTML =
+      `<span>能量核心 <strong>◆ ${data.coresCollected}</strong></span>` +
+      `<span>最高倍速 <strong>${data.maxSpeedMult.toFixed(2)}×</strong></span>` +
+      `<span>翻转 <strong>${data.flipCount}</strong> 次</span>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'modal-actions';
+
+    const mkBtn = (label: string, cls: string, onClick: () => void) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `modal-btn ${cls}`.trim();
+      btn.textContent = label;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onClick();
+      });
+      return btn;
+    };
+
+    actions.append(
+      mkBtn('↻ 再冲一次', '', data.onReplay),
+      mkBtn('☰ 关卡模式', 'magenta', data.onLevelSelect),
+      mkBtn('⌂ 主菜单', 'muted', data.onMainMenu)
+    );
+
+    const foot = document.createElement('div');
+    foot.className = 'modal-footnote';
+    foot.textContent = '按 Space / Enter / R 立即再来一局 · Esc 返回主菜单';
+
+    this.modalCardEl.append(title, sub, dist, stats, actions, foot);
     this.modalEl.classList.add('visible');
   }
 

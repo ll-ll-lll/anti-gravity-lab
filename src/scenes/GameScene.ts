@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/SoundEngine';
+import { GhostRobot } from '../entities/GhostRobot';
 import {
   drawSolidBlocks,
   drawSpikesVisual,
@@ -8,6 +9,7 @@ import {
   LabBackground,
 } from '../entities/LabVisuals';
 import { PlayerRobot } from '../entities/PlayerRobot';
+import { SpeedLinesOverlay } from '../entities/SpeedLinesOverlay';
 import {
   GravityFieldEntity,
   LaserWallEntity,
@@ -29,10 +31,36 @@ import { ALL_LEVELS, getLevelById, getNextLevelId, LevelData } from '../levels';
 import { GravityDir } from '../levels/types';
 import { isPlayerStandingOnSurface, rectsIntersect } from '../sim/mechanicsMath';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
-import { gameHudDom } from '../ui/GameHudDom';
+import { gameHudDom, MechanicHintChip } from '../ui/GameHudDom';
 import { getChapterTheme } from '../utils/chapterThemes';
 import { RENDER_SCALE } from '../utils/display';
-import { recordLevelClear } from '../utils/storage';
+import { getLevelRecord, recordLevelClear } from '../utils/storage';
+
+function buildLevelHints(level: LevelData, hasGhost: boolean): MechanicHintChip[] {
+  const hints: MechanicHintChip[] = [];
+  if (level.portals && level.portals.length > 0) {
+    hints.push({ text: '🌀 传送门：穿入瞬移（带⇅翻转重力）', tone: 'hot' });
+  }
+  if (level.phaseBlocks && level.phaseBlocks.length > 0) {
+    hints.push({ text: '▦ 相位块：虚实交替（闪烁预警）', tone: 'hot' });
+  }
+  if (level.fluxRings && level.fluxRings.length > 0) {
+    hints.push({ text: '⇅ 充能环：穿过可在半空再翻一次', tone: 'cool' });
+  }
+  if (level.fragileFloors && level.fragileFloors.length > 0) {
+    hints.push({ text: '❖ 脆晶板：踩踏后迅速碎裂', tone: 'warm' });
+  }
+  if (level.conveyors && level.conveyors.length > 0) {
+    hints.push({ text: '» 传送带：改变冲刺速度', tone: 'warm' });
+  }
+  if (level.gravityFields && level.gravityFields.length > 0) {
+    hints.push({ text: '⚡ 反重力场：进入自动翻转', tone: 'cool' });
+  }
+  if (hasGhost) {
+    hints.push({ text: '★ 幽灵残影：同场竞速历史最快纪录', tone: 'warm' });
+  }
+  return hints.slice(0, 4);
+}
 
 export interface GameSceneData {
   levelId?: string;
@@ -74,6 +102,8 @@ export class GameScene extends Phaser.Scene {
 
   private bg!: LabBackground;
   private player!: PlayerRobot;
+  private ghost?: GhostRobot;
+  private speedLines!: SpeedLinesOverlay;
   private solidsGroup!: Phaser.Physics.Arcade.StaticGroup;
   private spikesGroup!: Phaser.Physics.Arcade.StaticGroup;
   private cores: EnergyCoreVisual[] = [];
@@ -97,6 +127,8 @@ export class GameScene extends Phaser.Scene {
   private flipBufferTimer = 0;
   private startGraceTimer = 0;
   private hasAirFlip = false;
+  private currentSpeedX: number = GAME_CONFIG.BASE_SPEED_X;
+  private recordedFlipTimes: number[] = [];
   private wasGrounded = false;
   private elapsedTime = 0;
   private coresCollected = 0;
@@ -119,9 +151,10 @@ export class GameScene extends Phaser.Scene {
   private cameraTilt = 0;
   private cameraTiltVelocity = 0;
 
-  // 死亡红闪遮罩
+  // 死亡红闪与传送青闪遮罩
   private flashCam!: Phaser.Cameras.Scene2D.Camera;
   private deathFlash?: Phaser.GameObjects.Rectangle;
+  private warpFlash?: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super('GameScene');
@@ -136,6 +169,9 @@ export class GameScene extends Phaser.Scene {
     this.flipBufferTimer = 0;
     this.startGraceTimer = 0;
     this.hasAirFlip = false;
+    this.currentSpeedX = GAME_CONFIG.BASE_SPEED_X;
+    this.recordedFlipTimes = [];
+    this.ghost = undefined;
     this.wasGrounded = false;
     this.elapsedTime = 0;
     this.coresCollected = 0;
@@ -171,25 +207,45 @@ export class GameScene extends Phaser.Scene {
     this.worldWidth = this.level.widthCols * ts;
     this.worldHeight = this.level.heightRows * ts;
 
+    // 切换本章节专属背景音乐（首交互自动启动）
+    soundEngine.setBgmDucked(false);
+    soundEngine.playChapterBgm(this.level.chapter);
+
+    // 检查是否存在历史最快通关幽灵轨迹
+    const prevRec = getLevelRecord(this.level.id);
+    const ghostFlips =
+      prevRec?.bestFlipTimes && prevRec.bestFlipTimes.length > 0 ? prevRec.bestFlipTimes : null;
+
     // 挂载响应式 DOM HUD 并刷新画布适配剩余高度
-    gameHudDom.mountGameplay(this.level.id, this.level.name, soundEngine.isMuted(), {
-      onToggleMute: () => soundEngine.toggleMute(),
-      onRestart: () => {
-        soundEngine.unlock();
-        soundEngine.playUiClick();
-        this.handleRestartAction();
-      },
-      onTogglePause: () => {
-        soundEngine.unlock();
-        soundEngine.playUiClick();
-        this.togglePause();
-      },
-      onStageTap: () => this.handlePrimaryAction(),
-    });
+    gameHudDom.mountGameplay(
+      this.level.id,
+      this.level.name,
+      soundEngine.isMuted(),
+      soundEngine.isBgmMuted(),
+      {
+        onToggleMute: () => soundEngine.toggleMute(),
+        onToggleBgm: () => soundEngine.toggleBgm(),
+        onRestart: () => {
+          soundEngine.unlock();
+          soundEngine.playUiClick();
+          this.handleRestartAction();
+        },
+        onTogglePause: () => {
+          soundEngine.unlock();
+          soundEngine.playUiClick();
+          this.togglePause();
+        },
+        onStageTap: () => this.handlePrimaryAction(),
+      }
+    );
     gameHudDom.setCores(0);
     gameHudDom.setTimer(0, this.level.targetTime);
     gameHudDom.setRunStats(this.attemptCount, this.deathCount);
-    gameHudDom.setGravity(this.gravityDir, 1);
+    gameHudDom.setGravity(this.gravityDir, 1, false);
+    gameHudDom.setStartBannerContent(
+      this.level.subtitle,
+      buildLevelHints(this.level, ghostFlips !== null)
+    );
     gameHudDom.setWaitingToStart(this.isWaitingToStart);
     this.scale.refresh();
 
@@ -315,6 +371,12 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
     this.player.body.setVelocityX(this.isWaitingToStart ? 0 : GAME_CONFIG.BASE_SPEED_X);
 
+    // 若存在历史最佳记录，则生成个人最佳幽灵残影同场竞速
+    if (ghostFlips) {
+      this.ghost = new GhostRobot(this, this.level, ghostFlips);
+    }
+    this.speedLines = new SpeedLinesOverlay(this);
+
     // 碰撞与重叠检测
     this.physics.add.collider(this.player.collider, this.solidsGroup);
     for (const door of this.doors) {
@@ -363,7 +425,7 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(0, 0, this.worldWidth, this.worldHeight);
     cam.startFollow(this.player.collider, true, 0.14, 0.08, -220, 0);
 
-    // 独立闪屏层镜头（仅承载死亡红闪）
+    // 独立闪屏层镜头（承载死亡红闪与传送门青闪）
     this.flashCam = this.cameras
       .add(0, 0, GAME_CONFIG.WIDTH * RENDER_SCALE, GAME_CONFIG.HEIGHT * RENDER_SCALE)
       .setOrigin(0, 0)
@@ -380,7 +442,18 @@ export class GameScene extends Phaser.Scene {
         0
       )
       .setDepth(90);
+    this.warpFlash = this.add
+      .rectangle(
+        GAME_CONFIG.WIDTH / 2,
+        GAME_CONFIG.HEIGHT / 2,
+        GAME_CONFIG.WIDTH,
+        GAME_CONFIG.HEIGHT,
+        0x38bdf8,
+        0
+      )
+      .setDepth(89);
     cam.ignore(this.deathFlash);
+    cam.ignore(this.warpFlash);
 
     // 绑定固定物理步长事件，确保计时器与物理位移在任意帧率下 1:1 真实同步
     this.physics.world.on('worldstep', this.handleWorldStep, this);
@@ -534,8 +607,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // 真实 dt（秒）累加
+    // 真实 dt（秒）累加，同步推进幽灵残影
     this.elapsedTime += stepDt;
+    this.ghost?.step(stepDt);
 
     // 玩家当前碰撞盒
     let playerBox = {
@@ -576,6 +650,7 @@ export class GameScene extends Phaser.Scene {
         break;
       }
     }
+    this.currentSpeedX = targetSpeedX;
     body.setVelocityX(targetSpeedX);
 
     if (this.startGraceTimer > 0) {
@@ -593,12 +668,30 @@ export class GameScene extends Phaser.Scene {
     const grounded = this.isPlayerGrounded();
     if (grounded && !this.wasGrounded) {
       this.player.onLand();
+      // 着地瞬间脚底轻质电磁火花（首帧落地不触发）
+      if (this.elapsedTime > 0.15) {
+        const footY = this.gravityDir === 1 ? body.bottom : body.top;
+        const landSparks = this.add.particles(body.center.x, footY, 'particle-glow', {
+          speedX: { min: -140, max: 40 },
+          speedY: { min: -40 * this.gravityDir, max: -10 * this.gravityDir },
+          scale: { start: 0.45, end: 0 },
+          alpha: { start: 0.85, end: 0 },
+          tint: [this.gravityDir === 1 ? PALETTE.NEON_CYAN : PALETTE.NEON_MAGENTA, 0xffffff],
+          lifespan: 180,
+          emitting: false,
+        });
+        landSparks.setDepth(19);
+        this.flashCam.ignore(landSparks);
+        landSparks.explode(5);
+        this.time.delayedCall(220, () => landSparks.destroy());
+      }
     }
     this.wasGrounded = grounded;
 
     // 着地或持有空中充能环时触发手动翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
     const canFlipNow = grounded || this.hasAirFlip;
     if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && canFlipNow) {
+      this.recordedFlipTimes.push(Math.max(0.01, Number((this.elapsedTime - stepDt).toFixed(3))));
       if (!grounded && this.hasAirFlip) {
         this.hasAirFlip = false;
         this.player.setAirFlipCharge(false);
@@ -658,6 +751,16 @@ export class GameScene extends Phaser.Scene {
       if (rectsIntersect(playerBox, portal.entryHitbox)) {
         portal.onWarp(this, this.flashCam);
         soundEngine.playPortal();
+        if (this.warpFlash) {
+          this.warpFlash.setFillStyle(portal.accentColor, 1);
+          this.warpFlash.setAlpha(0.18);
+          this.tweens.add({
+            targets: this.warpFlash,
+            alpha: 0,
+            duration: 180,
+            ease: 'Quad.Out',
+          });
+        }
         const nx = portal.exitCenter.x;
         const ny = portal.exitCenter.y;
         // 必须使用 body.reset(nx, ny) 同步更新 position/prev/prevFrame/autoFrame/center，
@@ -670,7 +773,7 @@ export class GameScene extends Phaser.Scene {
           this.flipCooldownTimer = 0.12;
           this.player.onFlip(this.gravityDir);
           this.bg.setGravityDir(this.gravityDir);
-          gameHudDom.setGravity(this.gravityDir, 0.5);
+          gameHudDom.setGravity(this.gravityDir, 0.5, this.hasAirFlip);
         }
         body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
         body.setVelocityX(targetSpeedX);
@@ -876,7 +979,8 @@ export class GameScene extends Phaser.Scene {
       this.level.id,
       this.coresCollected,
       clearTime,
-      this.level.targetTime
+      this.level.targetTime,
+      this.recordedFlipTimes
     );
 
     // 庆祝粒子
@@ -903,6 +1007,7 @@ export class GameScene extends Phaser.Scene {
       starDetails: result.starDetails,
       attemptCount: this.attemptCount,
       deathCount: this.deathCount,
+      isNewBestTime: result.isNewBestTime,
       hasNextLevel: nextId !== null,
       onReplay: () => {
         soundEngine.playUiClick();
@@ -948,6 +1053,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.isPaused) {
       this.isPaused = true;
+      soundEngine.setBgmDucked(true);
       this.pausedDuringDeath = this.isDead;
       if (this.deathRespawnTimer) {
         this.deathRespawnTimer.remove(false);
@@ -978,6 +1084,7 @@ export class GameScene extends Phaser.Scene {
       });
     } else {
       this.isPaused = false;
+      soundEngine.setBgmDucked(false);
       gameHudDom.hideModal();
       this.tweens.resumeAll();
       this.physics.world.resume();
@@ -1114,10 +1221,22 @@ export class GameScene extends Phaser.Scene {
     );
     this.cameras.main.setRotation(this.cameraTilt);
 
-    // 刷新 DOM HUD 计时、冷却条与调试信息
+    // 刷新 DOM HUD 计时、冷却条与空中充能状态
     gameHudDom.setTimer(this.elapsedTime, this.level.targetTime);
     const readyRatio = 1 - this.flipCooldownTimer / GAME_CONFIG.FLIP_COOLDOWN;
-    gameHudDom.setGravity(this.gravityDir, readyRatio);
+    gameHudDom.setGravity(this.gravityDir, readyRatio, this.hasAirFlip);
+
+    // 渲染个人最佳幽灵残影与高速速度线特效
+    this.ghost?.render(animDt);
+    const speedIntensity =
+      this.currentSpeedX > 330 ? Math.min(1, (this.currentSpeedX - 310) / 140) : 0;
+    this.speedLines.update(
+      animDt,
+      view.x,
+      view.y,
+      speedIntensity,
+      getChapterTheme(this.level.chapter).solidEdge
+    );
 
     // 同步可爱机器人视觉形变与拖尾
     this.player.sync(animDt, grounded, true);

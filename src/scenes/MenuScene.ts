@@ -5,7 +5,7 @@ import { ALL_LEVELS } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
 import { applyHiDpiCamera } from '../utils/display';
-import { getLevelRecord, getTotalStars } from '../utils/storage';
+import { getEndlessRecord, getLevelRecord, getTotalStars } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
 export class MenuScene extends Phaser.Scene {
@@ -14,6 +14,7 @@ export class MenuScene extends Phaser.Scene {
   private demoGravity: 1 | -1 = 1;
   private flipDemoTimer = 0;
   private muteLabel!: Phaser.GameObjects.Text;
+  private bgmLabel!: Phaser.GameObjects.Text;
 
   constructor() {
     super('MenuScene');
@@ -23,6 +24,9 @@ export class MenuScene extends Phaser.Scene {
     gameHudDom.unmountGameplay();
     this.scale.refresh();
     applyHiDpiCamera(this);
+    soundEngine.setBgmDucked(false);
+    soundEngine.playBgm('menu');
+
     const cx = GAME_CONFIG.WIDTH / 2;
     const cy = GAME_CONFIG.HEIGHT / 2;
 
@@ -37,8 +41,9 @@ export class MenuScene extends Phaser.Scene {
     // 顶部状态栏
     const totalStars = getTotalStars();
     const maxStars = ALL_LEVELS.length * 3;
+    const endlessRec = getEndlessRecord();
     this.add
-      .text(72, 68, `SECTOR 01 // 反重力实验设施`, {
+      .text(72, 68, `SECTOR 01-03 // 反重力实验设施`, {
         fontSize: '14px',
         color: PALETTE.CSS_CYAN,
         letterSpacing: 2,
@@ -46,18 +51,25 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
 
     this.add
-      .text(72, 94, `已收集星级: ★ ${totalStars} / ${maxStars}`, {
-        fontSize: '14px',
-        color: PALETTE.TEXT_MUTED,
-      })
+      .text(
+        72,
+        94,
+        `已收集星级: ★ ${totalStars} / ${maxStars}` +
+          (endlessRec.bestDistance > 0 ? `   |   无尽最佳: ${endlessRec.bestDistance}m` : ''),
+        {
+          fontSize: '14px',
+          color: PALETTE.TEXT_MUTED,
+        }
+      )
       .setOrigin(0, 0.5);
 
-    // 静音开关
+    // 音乐 & 音效开关
+    this.createBgmButton(GAME_CONFIG.WIDTH - 270, 78);
     this.createMuteButton(GAME_CONFIG.WIDTH - 130, 78);
 
     // 主标题（带霓虹发光层次）
     this.add
-      .text(cx - 180, cy - 145, 'ANTI-GRAVITY LAB', {
+      .text(cx - 180, cy - 165, 'ANTI-GRAVITY LAB', {
         fontSize: '20px',
         fontStyle: 'bold',
         color: PALETTE.CSS_MAGENTA,
@@ -66,7 +78,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(cx - 180, cy - 86, '反重力实验室', {
+      .text(cx - 180, cy - 108, '反重力实验室', {
         fontSize: '64px',
         fontStyle: 'bold',
         color: PALETTE.TEXT_PRIMARY,
@@ -77,10 +89,10 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         cx - 180,
-        cy - 18,
-        '自动疾驰 · 着地翻转重力 · 收集能量核心冲向出口舱门',
+        cy - 42,
+        '自动疾驰 · 翻转重力 · 3 大章节 30 关 + 无尽极限冲刺',
         {
-          fontSize: '18px',
+          fontSize: '17px',
           color: PALETTE.TEXT_MUTED,
         }
       )
@@ -97,27 +109,47 @@ export class MenuScene extends Phaser.Scene {
     // 按钮组
     createNeonButton(this, {
       x: cx - 180,
-      y: cy + 72,
-      width: 340,
-      height: 58,
+      y: cy + 38,
+      width: 356,
+      height: 54,
       label: ctaLabel,
       accent: PALETTE.NEON_CYAN,
-      fontSize: '19px',
+      fontSize: '18px',
       onClick: () => {
+        soundEngine.unlock();
         this.scene.start('GameScene', { levelId: nextTarget.id });
       },
     });
 
     createNeonButton(this, {
       x: cx - 180,
-      y: cy + 148,
-      width: 340,
-      height: 52,
-      label: '☰  选择关卡',
+      y: cy + 108,
+      width: 356,
+      height: 50,
+      label: '☰  选择关卡（30 关）',
       accent: PALETTE.NEON_MAGENTA,
-      fontSize: '18px',
+      fontSize: '17px',
       onClick: () => {
+        soundEngine.unlock();
         this.scene.start('LevelSelectScene');
+      },
+    });
+
+    const endlessLabel =
+      endlessRec.bestDistance > 0
+        ? `∞  无尽极限模式（最高 ${endlessRec.bestDistance}m）`
+        : '∞  无尽极限模式';
+    createNeonButton(this, {
+      x: cx - 180,
+      y: cy + 174,
+      width: 356,
+      height: 50,
+      label: endlessLabel,
+      accent: PALETTE.NEON_AMBER,
+      fontSize: '17px',
+      onClick: () => {
+        soundEngine.unlock();
+        this.scene.start('EndlessScene', { waitToStart: true });
       },
     });
 
@@ -128,8 +160,8 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         cx,
-        GAME_CONFIG.HEIGHT - 68,
-        '操作：空格 / ↑ / 鼠标左键 / 触屏点按 翻转重力（仅着地可翻转 · 0.1s 预输入缓冲 · 0.25s 冷却）',
+        GAME_CONFIG.HEIGHT - 64,
+        '操作：空格 / ↑ / 鼠标左键 / 触屏点按 翻转重力（着地或持充能环可翻转 · 0.1s 预输入缓冲）',
         {
           fontSize: '15px',
           color: PALETTE.TEXT_MUTED,
@@ -145,6 +177,35 @@ export class MenuScene extends Phaser.Scene {
     };
     this.input.keyboard?.once('keydown-ENTER', startKey);
     this.input.keyboard?.once('keydown-SPACE', startKey);
+  }
+
+  private createBgmButton(x: number, y: number): void {
+    const bg = this.add.graphics();
+    const redraw = () => {
+      bg.clear();
+      bg.fillStyle(PALETTE.BG_PANEL, 0.9);
+      bg.fillRoundedRect(-64, -20, 128, 40, 8);
+      bg.lineStyle(1.5, soundEngine.isBgmMuted() ? PALETTE.NEON_MAGENTA : PALETTE.NEON_AMBER, 0.8);
+      bg.strokeRoundedRect(-64, -20, 128, 40, 8);
+    };
+    redraw();
+
+    this.bgmLabel = this.add
+      .text(0, 0, soundEngine.isBgmMuted() ? '🔇 音乐: 关' : '🎵 音乐: 开', {
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: PALETTE.TEXT_PRIMARY,
+      })
+      .setOrigin(0.5);
+
+    const hit = this.add.rectangle(0, 0, 128, 40, 0xffffff, 0).setInteractive({ useHandCursor: true });
+    hit.on('pointerup', () => {
+      const muted = soundEngine.toggleBgm();
+      this.bgmLabel.setText(muted ? '🔇 音乐: 关' : '🎵 音乐: 开');
+      redraw();
+    });
+
+    this.add.container(x, y, [bg, this.bgmLabel, hit]);
   }
 
   private createMuteButton(x: number, y: number): void {

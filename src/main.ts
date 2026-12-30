@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { EndlessScene } from './scenes/EndlessScene';
 import { GameScene } from './scenes/GameScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -36,7 +37,7 @@ const config: Phaser.Types.Core.GameConfig = {
   input: {
     activePointers: 2,
   },
-  scene: [BootScene, MenuScene, LevelSelectScene, GameScene],
+  scene: [BootScene, MenuScene, LevelSelectScene, GameScene, EndlessScene],
 };
 
 new Phaser.Game(config);
