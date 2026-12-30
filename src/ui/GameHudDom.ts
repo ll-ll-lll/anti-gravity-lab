@@ -69,6 +69,10 @@ class GameHudDom {
   private callbacks: HudCallbacks | null = null;
   private initialized = false;
   private stageBound = false;
+  private gameplayMounted = false;
+  private hudCollapsed = false;
+  private miniCores = 0;
+  private miniRightText = '0.00s';
   private toastTimer: number | null = null;
   private lastTouchTimestamp = 0;
 
@@ -95,6 +99,10 @@ class GameHudDom {
   private muteIconEl!: HTMLElement;
   private restartBtn!: HTMLButtonElement;
   private pauseBtn!: HTMLButtonElement;
+  private collapseBtn!: HTMLButtonElement;
+  private collapsedDockEl!: HTMLElement;
+  private expandBtn!: HTMLButtonElement;
+  private miniInfoEl!: HTMLElement;
   private startBannerEl!: HTMLElement;
   private startBannerTitleEl!: HTMLElement;
   private startBannerSubEl!: HTMLElement;
@@ -119,6 +127,25 @@ class GameHudDom {
     this.fsIconEl.textContent = active ? '✕' : '⛶';
     this.fsLabelEl.textContent = active ? '退全屏' : '全屏';
     this.fsBtn.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
+  }
+
+  private updateMiniInfo(): void {
+    if (!this.miniInfoEl) return;
+    this.miniInfoEl.textContent = `◆${this.miniCores} · ${this.miniRightText}`;
+  }
+
+  public isHudCollapsed(): boolean {
+    return this.hudCollapsed;
+  }
+
+  public setHudCollapsed(collapsed: boolean): void {
+    if (!this.ensureInit()) return;
+    this.hudCollapsed = collapsed;
+    const shouldCollapse = this.gameplayMounted && collapsed;
+    this.hudEl.classList.toggle('collapsed', shouldCollapse);
+    this.collapsedDockEl.classList.toggle('visible', shouldCollapse);
+    // 通知 Phaser 立即重算画布尺寸，释放/回收顶部 HUD 占据的高度
+    window.dispatchEvent(new Event('agl-hud-layout-change'));
   }
 
   private ensureInit(): boolean {
@@ -152,6 +179,10 @@ class GameHudDom {
     this.muteIconEl = document.getElementById('hud-mute-icon')!;
     this.restartBtn = document.getElementById('hud-btn-restart') as HTMLButtonElement;
     this.pauseBtn = document.getElementById('hud-btn-pause') as HTMLButtonElement;
+    this.collapseBtn = document.getElementById('hud-btn-collapse') as HTMLButtonElement;
+    this.collapsedDockEl = document.getElementById('hud-collapsed-dock')!;
+    this.expandBtn = document.getElementById('hud-btn-expand') as HTMLButtonElement;
+    this.miniInfoEl = document.getElementById('hud-mini-info')!;
     this.startBannerEl = document.getElementById('start-banner')!;
     this.startBannerTitleEl = document.getElementById('start-banner-title')!;
     this.startBannerSubEl = document.getElementById('start-banner-sub')!;
@@ -168,19 +199,35 @@ class GameHudDom {
     this.hudEl.addEventListener('touchstart', (e) => {
       e.stopPropagation();
     });
+    this.collapsedDockEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    this.collapsedDockEl.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+    });
 
     this.fsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.fsBtn.blur();
       void toggleFullscreen().then(({ active, pseudo }) => {
         this.syncFullscreenUi(active);
-        if (pseudo && active) {
-          this.showMilestoneToast('已切换沉浸视口（可添加到主屏幕获得原生全屏）', 2200);
+        if (pseudo && active && this.gameplayMounted) {
+          this.showMilestoneToast('已切换沉浸全屏并折叠顶栏 · 点右上角 ▼ 展开', 2200);
         }
       });
     });
     this.syncFullscreenUi(isFullscreenActive());
-    onFullscreenChange((active) => this.syncFullscreenUi(active));
+    onFullscreenChange((active) => {
+      this.syncFullscreenUi(active);
+      if (this.gameplayMounted) {
+        if (active) {
+          this.setHudCollapsed(true);
+          this.showMilestoneToast('全屏已自动折叠顶栏至右上角 · 点 ▼ 展开', 2000);
+        } else {
+          this.setHudCollapsed(false);
+        }
+      }
+    });
 
     this.bgmBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -208,6 +255,18 @@ class GameHudDom {
       e.stopPropagation();
       this.pauseBtn.blur();
       this.callbacks?.onTogglePause();
+    });
+
+    this.collapseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.collapseBtn.blur();
+      this.setHudCollapsed(true);
+    });
+
+    this.expandBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.expandBtn.blur();
+      this.setHudCollapsed(false);
     });
 
     if (!this.stageBound) {
@@ -258,6 +317,7 @@ class GameHudDom {
     callbacks: HudCallbacks
   ): void {
     if (!this.ensureInit()) return;
+    this.gameplayMounted = true;
     this.callbacks = callbacks;
     this.levelCodeEl.textContent = levelId;
     this.levelNameEl.textContent = levelName;
@@ -266,10 +326,14 @@ class GameHudDom {
     this.statsEl.innerHTML = `<span>尝试 <strong id="hud-attempts">1</strong></span><span>死亡 <strong id="hud-deaths">0</strong></span>`;
     this.attemptsEl = document.getElementById('hud-attempts')!;
     this.deathsEl = document.getElementById('hud-deaths')!;
+    this.miniCores = 0;
+    this.miniRightText = '0.00s';
+    this.updateMiniInfo();
     this.setMuted(muted);
     this.setBgmMuted(bgmMuted);
     this.hudEl.classList.add('visible');
     this.mobileHintEl.classList.add('visible');
+    this.setHudCollapsed(isFullscreenActive());
     this.hideToast();
     this.hideModal();
   }
@@ -280,23 +344,30 @@ class GameHudDom {
     callbacks: HudCallbacks
   ): void {
     if (!this.ensureInit()) return;
+    this.gameplayMounted = true;
     this.callbacks = callbacks;
     this.levelCodeEl.textContent = '∞';
     this.levelNameEl.textContent = '无尽反应堆';
     this.coresContainerEl.style.display = 'none';
     this.endlessCoresEl.style.display = 'inline-flex';
     this.endlessCoreCountEl.textContent = '0';
+    this.miniCores = 0;
+    this.miniRightText = '0m';
+    this.updateMiniInfo();
     this.setMuted(muted);
     this.setBgmMuted(bgmMuted);
     this.hudEl.classList.add('visible');
     this.mobileHintEl.classList.add('visible');
+    this.setHudCollapsed(isFullscreenActive());
     this.hideToast();
     this.hideModal();
   }
 
   public unmountGameplay(): void {
     if (!this.ensureInit()) return;
+    this.gameplayMounted = false;
     this.callbacks = null;
+    this.setHudCollapsed(false);
     this.hudEl.classList.remove('visible');
     this.startBannerEl.classList.remove('visible');
     this.mobileHintEl.classList.remove('visible');
@@ -319,6 +390,8 @@ class GameHudDom {
 
   public setCores(count: number): void {
     if (!this.ensureInit()) return;
+    this.miniCores = count;
+    this.updateMiniInfo();
     this.coreEls.forEach((el, idx) => {
       el.classList.toggle('collected', idx < count);
     });
@@ -326,6 +399,8 @@ class GameHudDom {
 
   public setTimer(elapsedSec: number, targetSec: number): void {
     if (!this.ensureInit()) return;
+    this.miniRightText = `${elapsedSec.toFixed(2)}s`;
+    this.updateMiniInfo();
     this.timerEl.textContent = `${elapsedSec.toFixed(2)}s / ${targetSec.toFixed(1)}s`;
     this.timerEl.classList.toggle('over', elapsedSec > targetSec);
   }
@@ -343,6 +418,9 @@ class GameHudDom {
     speedMult: number
   ): void {
     if (!this.ensureInit()) return;
+    this.miniCores = cores;
+    this.miniRightText = `${distanceM}m`;
+    this.updateMiniInfo();
     this.endlessCoreCountEl.textContent = String(cores);
     this.timerEl.textContent = `${distanceM}m`;
     this.timerEl.classList.remove('over');

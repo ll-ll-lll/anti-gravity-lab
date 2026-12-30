@@ -55,3 +55,4 @@ window.addEventListener('orientationchange', () => {
 document.addEventListener('fullscreenchange', refreshScale);
 document.addEventListener('webkitfullscreenchange', refreshScale);
 window.addEventListener('agl-fullscreen-change', refreshScale);
+window.addEventListener('agl-hud-layout-change', refreshScale);
