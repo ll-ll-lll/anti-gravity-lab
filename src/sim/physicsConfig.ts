@@ -28,9 +28,10 @@ export const GAME_CONFIG = {
   /** 翻转瞬间的小幅脱离初速度（px/s），消除起跳粘滞感 */
   FLIP_INITIAL_VY: 150,
 
-  /** 翻转冷却时间（s）与预输入缓冲时间（s） */
+  /** 翻转冷却时间（s）、预输入缓冲时间（s）与离地土狼宽容时间（s） */
   FLIP_COOLDOWN: 0.25,
-  FLIP_BUFFER: 0.1,
+  FLIP_BUFFER: 0.16,
+  COYOTE_TIME: 0.085,
 
   /** 死亡后自动重开延迟（ms，要求 <= 500ms） */
   DEATH_RESTART_DELAY_MS: 420,

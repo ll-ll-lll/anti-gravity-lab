@@ -40,4 +40,18 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MenuScene, LevelSelectScene, GameScene, EndlessScene],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+
+const refreshScale = () => {
+  window.requestAnimationFrame(() => {
+    game.scale.refresh();
+  });
+};
+
+window.addEventListener('resize', refreshScale);
+window.addEventListener('orientationchange', () => {
+  setTimeout(refreshScale, 120);
+});
+document.addEventListener('fullscreenchange', refreshScale);
+document.addEventListener('webkitfullscreenchange', refreshScale);
+window.addEventListener('agl-fullscreen-change', refreshScale);

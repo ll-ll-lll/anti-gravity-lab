@@ -3,40 +3,39 @@
   "chapter": 1,
   "index": 2,
   "name": "悬空断桥",
-  "subtitle": "利用中层平台与天花板跨越连续断层",
+  "subtitle": "利用中层悬空平台与天花板跨越连续断层，注意避开下方尖刺",
   "tileSize": 40,
   "widthCols": 74,
   "heightRows": 18,
-  "targetTime": 11.2,
+  "targetTime": 11.4,
   "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
   "goal": { "col": 70, "row": 14, "w": 2, "h": 3 },
   "solids": [
     { "col": 0, "row": 0, "w": 1, "h": 18 },
     { "col": 73, "row": 0, "w": 1, "h": 18 },
 
-    { "col": 1, "row": 0, "w": 26, "h": 1 },
-    { "col": 34, "row": 0, "w": 18, "h": 1 },
-    { "col": 58, "row": 0, "w": 15, "h": 1 },
+    { "col": 1, "row": 0, "w": 29, "h": 1 },
+    { "col": 35, "row": 0, "w": 20, "h": 1 },
+    { "col": 59, "row": 0, "w": 14, "h": 1 },
 
-    { "col": 1, "row": 17, "w": 15, "h": 1 },
-    { "col": 24, "row": 17, "w": 16, "h": 1 },
-    { "col": 48, "row": 17, "w": 25, "h": 1 },
+    { "col": 1, "row": 17, "w": 16, "h": 1 },
+    { "col": 24, "row": 17, "w": 18, "h": 1 },
+    { "col": 49, "row": 17, "w": 24, "h": 1 },
 
-    { "col": 18, "row": 10, "w": 7, "h": 1 },
-    { "col": 39, "row": 8, "w": 8, "h": 1 },
+    { "col": 18, "row": 10, "w": 8, "h": 1 },
+    { "col": 39, "row": 9, "w": 9, "h": 1 },
     { "col": 55, "row": 11, "w": 8, "h": 1 }
   ],
   "spikes": [
-    { "col": 13, "row": 16, "dir": "up", "count": 2 },
-    { "col": 28, "row": 16, "dir": "up", "count": 2 },
-    { "col": 43, "row": 1, "dir": "down", "count": 2 },
-    { "col": 51, "row": 16, "dir": "up", "count": 2 },
-    { "col": 64, "row": 16, "dir": "up", "count": 2 }
+    { "col": 14, "row": 16, "dir": "up", "count": 2 },
+    { "col": 36, "row": 16, "dir": "up", "count": 2 },
+    { "col": 46, "row": 1, "dir": "down", "count": 2 },
+    { "col": 58, "row": 16, "dir": "up", "count": 2 }
   ],
   "cores": [
-    { "id": "c1", "col": 21.5, "row": 9.0 },
-    { "id": "c2", "col": 43.0, "row": 7.0 },
-    { "id": "c3", "col": 59.0, "row": 10.0 }
+    { "id": "c1", "col": 22.0, "row": 9.3 },
+    { "id": "c2", "col": 43.5, "row": 8.3 },
+    { "id": "c3", "col": 59.0, "row": 10.3 }
   ],
   "lasers": [],
   "switches": [],

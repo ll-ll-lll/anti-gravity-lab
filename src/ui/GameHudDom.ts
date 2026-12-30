@@ -1,4 +1,9 @@
 import { GravityDir } from '../levels/types';
+import {
+  isFullscreenActive,
+  onFullscreenChange,
+  toggleFullscreen,
+} from '../utils/fullscreen';
 
 export interface HudCallbacks {
   onToggleMute: () => boolean;
@@ -57,14 +62,15 @@ export interface EndlessOverModalData {
 /**
  * 响应式 DOM HUD 与弹窗管理器：
  * - 在桌面、390×844 竖屏与 844×390 横屏下保持 HUD 无重叠且所有按钮触控区 >= 44×44px
- * - 顶部按钮独立拦截指针事件，绝不误触翻转；点击画布/空白区域触发翻转或开跑
- * - 同时支持标准关卡模式与无尽极限模式
+ * - 移动端使用 passive:false 的 touchstart 零延迟触发翻转，并附带即时触控波纹反馈
+ * - 顶部按钮独立拦截指针与触摸事件，绝不误触翻转；内置全屏切换按钮
  */
 class GameHudDom {
   private callbacks: HudCallbacks | null = null;
   private initialized = false;
   private stageBound = false;
   private toastTimer: number | null = null;
+  private lastTouchTimestamp = 0;
 
   private hudEl!: HTMLElement;
   private stageEl!: HTMLElement;
@@ -80,6 +86,9 @@ class GameHudDom {
   private deathsEl!: HTMLElement;
   private gravityLabelEl!: HTMLElement;
   private cdFillEl!: HTMLElement;
+  private fsBtn!: HTMLButtonElement;
+  private fsIconEl!: HTMLElement;
+  private fsLabelEl!: HTMLElement;
   private bgmBtn!: HTMLButtonElement;
   private bgmIconEl!: HTMLElement;
   private muteBtn!: HTMLButtonElement;
@@ -95,6 +104,22 @@ class GameHudDom {
   private devBarEl!: HTMLElement;
   private modalEl!: HTMLElement;
   private modalCardEl!: HTMLElement;
+
+  private spawnTapRipple(clientX: number, clientY: number): void {
+    const el = document.createElement('div');
+    el.className = 'stage-tap-ripple';
+    el.style.left = `${clientX}px`;
+    el.style.top = `${clientY}px`;
+    document.body.appendChild(el);
+    window.setTimeout(() => el.remove(), 280);
+  }
+
+  private syncFullscreenUi(active: boolean): void {
+    if (!this.fsIconEl || !this.fsLabelEl) return;
+    this.fsIconEl.textContent = active ? '✕' : '⛶';
+    this.fsLabelEl.textContent = active ? '退全屏' : '全屏';
+    this.fsBtn.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
+  }
 
   private ensureInit(): boolean {
     if (typeof document === 'undefined') return false;
@@ -118,6 +143,9 @@ class GameHudDom {
     this.deathsEl = document.getElementById('hud-deaths')!;
     this.gravityLabelEl = document.getElementById('hud-gravity-label')!;
     this.cdFillEl = document.getElementById('hud-cd-fill')!;
+    this.fsBtn = document.getElementById('hud-btn-fullscreen') as HTMLButtonElement;
+    this.fsIconEl = document.getElementById('hud-fs-icon')!;
+    this.fsLabelEl = document.getElementById('hud-fs-label')!;
     this.bgmBtn = document.getElementById('hud-btn-bgm') as HTMLButtonElement;
     this.bgmIconEl = document.getElementById('hud-bgm-icon')!;
     this.muteBtn = document.getElementById('hud-btn-mute') as HTMLButtonElement;
@@ -137,6 +165,22 @@ class GameHudDom {
     this.hudEl.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
     });
+    this.hudEl.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+    });
+
+    this.fsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.fsBtn.blur();
+      void toggleFullscreen().then(({ active, pseudo }) => {
+        this.syncFullscreenUi(active);
+        if (pseudo && active) {
+          this.showMilestoneToast('已切换沉浸视口（可添加到主屏幕获得原生全屏）', 2200);
+        }
+      });
+    });
+    this.syncFullscreenUi(isFullscreenActive());
+    onFullscreenChange((active) => this.syncFullscreenUi(active));
 
     this.bgmBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -168,15 +212,37 @@ class GameHudDom {
 
     if (!this.stageBound) {
       this.stageBound = true;
+      // 移动端使用 passive:false 的 touchstart，消除手势判定延迟、双击缩放与点按卡滞
+      this.stageEl.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!this.callbacks) return;
+          if (this.modalEl.classList.contains('visible')) return;
+          e.preventDefault();
+          this.lastTouchTimestamp = performance.now();
+          const t = e.changedTouches[0];
+          if (t) this.spawnTapRipple(t.clientX, t.clientY);
+          this.callbacks.onStageTap();
+        },
+        { passive: false }
+      );
+
+      // 桌面端鼠标 / 触控笔点击（跳过已由 touchstart 处理的触摸事件，避免重复触发）
       this.stageEl.addEventListener('pointerdown', (e) => {
         if (!this.callbacks) return;
         if (this.modalEl.classList.contains('visible')) return;
+        if (e.pointerType === 'touch') return;
+        if (performance.now() - this.lastTouchTimestamp < 450) return;
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        this.spawnTapRipple(e.clientX, e.clientY);
         this.callbacks.onStageTap();
       });
     }
 
     this.modalEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    this.modalEl.addEventListener('touchstart', (e) => {
       e.stopPropagation();
     });
 

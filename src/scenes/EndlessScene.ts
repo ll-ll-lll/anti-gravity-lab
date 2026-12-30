@@ -31,6 +31,7 @@ import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
 import { getChapterTheme } from '../utils/chapterThemes';
 import { RENDER_SCALE } from '../utils/display';
+import { toggleFullscreen } from '../utils/fullscreen';
 import { getEndlessRecord, recordEndlessRun } from '../utils/storage';
 
 interface ActiveEndlessChunk {
@@ -89,6 +90,7 @@ export class EndlessScene extends Phaser.Scene {
   private gravityDir: GravityDir = 1;
   private flipCooldownTimer = 0;
   private flipBufferTimer = 0;
+  private coyoteTimer = 0;
   private startGraceTimer = 0;
   private hasAirFlip = false;
   private wasGrounded = false;
@@ -120,6 +122,7 @@ export class EndlessScene extends Phaser.Scene {
     this.gravityDir = 1;
     this.flipCooldownTimer = 0;
     this.flipBufferTimer = 0;
+    this.coyoteTimer = 0;
     this.startGraceTimer = 0;
     this.hasAirFlip = false;
     this.wasGrounded = false;
@@ -284,6 +287,11 @@ export class EndlessScene extends Phaser.Scene {
       soundEngine.unlock();
       soundEngine.playUiClick();
       this.restartRun(false);
+    });
+
+    this.input.keyboard?.on('keydown-F', () => {
+      soundEngine.unlock();
+      void toggleFullscreen();
     });
 
     this.input.keyboard?.on('keydown-P', () => this.togglePause());
@@ -567,17 +575,24 @@ export class EndlessScene extends Phaser.Scene {
     if (this.flipBufferTimer > 0) this.flipBufferTimer = Math.max(0, this.flipBufferTimer - stepDt);
 
     const grounded = this.isPlayerGrounded();
+    if (grounded) {
+      this.coyoteTimer = GAME_CONFIG.COYOTE_TIME;
+    } else if (this.coyoteTimer > 0) {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - stepDt);
+    }
     if (grounded && !this.wasGrounded) {
       this.player.onLand();
     }
     this.wasGrounded = grounded;
 
-    const canFlipNow = grounded || this.hasAirFlip;
+    const canGroundFlip = grounded || this.coyoteTimer > 0;
+    const canFlipNow = canGroundFlip || this.hasAirFlip;
     if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && canFlipNow) {
-      if (!grounded && this.hasAirFlip) {
+      if (!canGroundFlip && this.hasAirFlip) {
         this.hasAirFlip = false;
         this.player.setAirFlipCharge(false);
       }
+      this.coyoteTimer = 0;
       this.flipCount += 1;
       this.executeGravityFlip(false);
     }
@@ -668,6 +683,7 @@ export class EndlessScene extends Phaser.Scene {
   private executeGravityFlip(fromField = false): void {
     this.gravityDir = this.gravityDir === 1 ? -1 : 1;
     this.flipBufferTimer = 0;
+    this.coyoteTimer = 0;
     this.flipCooldownTimer = fromField ? 0.12 : GAME_CONFIG.FLIP_COOLDOWN;
 
     const body = this.player.body;

@@ -24,14 +24,23 @@
       body {
         width: 100%;
         height: 100%;
+        height: 100dvh;
         overflow: hidden;
         background: radial-gradient(circle at 50% 45%, #0c1730 0%, #050811 75%);
         touch-action: none;
+        overscroll-behavior: none;
         user-select: none;
         -webkit-user-select: none;
         color: #eaf6ff;
         font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', 'Hiragino Sans GB', system-ui,
           sans-serif;
+      }
+
+      body.pseudo-fullscreen {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
       }
 
       #app-shell {
@@ -548,10 +557,36 @@
         display: block;
       }
 
+      /* 触控/点击即时波纹反馈（零延迟确认手指已触发翻转） */
+      .stage-tap-ripple {
+        position: fixed;
+        width: 56px;
+        height: 56px;
+        margin-left: -28px;
+        margin-top: -28px;
+        border-radius: 50%;
+        border: 2.5px solid #00f5d4;
+        background: radial-gradient(circle, rgba(0, 245, 212, 0.28) 0%, rgba(0, 245, 212, 0) 70%);
+        pointer-events: none;
+        z-index: 24;
+        animation: tapRippleOut 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @keyframes tapRippleOut {
+        0% {
+          transform: scale(0.45);
+          opacity: 0.95;
+        }
+        100% {
+          transform: scale(1.65);
+          opacity: 0;
+        }
+      }
+
       /* 移动端横屏（如 844×390）紧凑单行 HUD */
       @media (max-height: 500px) and (min-width: 561px) {
         #game-hud.visible {
-          min-height: 48px;
+          min-height: 46px;
           padding: 2px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
           gap: 6px;
         }
@@ -559,7 +594,9 @@
           display: none;
         }
         .hud-btn {
-          padding: 0 8px;
+          padding: 0;
+          width: 44px;
+          height: 44px;
         }
         .hud-btn-label {
           display: none;
@@ -583,11 +620,11 @@
         }
       }
 
-      /* 移动端竖屏（如 390×844）双行防重叠 HUD + 空白区触控提示 */
+      /* 移动端竖屏（如 390×844）双行防重叠 HUD：第1行状态信息，第2行5枚44px功能键均匀排布 */
       @media (max-width: 560px) {
         #game-hud.visible {
           flex-wrap: wrap;
-          row-gap: 4px;
+          row-gap: 5px;
           column-gap: 6px;
           padding: max(6px, env(safe-area-inset-top)) 8px 6px;
         }
@@ -596,42 +633,45 @@
           flex: 1 1 auto;
           gap: 6px;
         }
-        .hud-right {
+        .hud-center {
           order: 2;
           flex: 0 0 auto;
+          justify-content: flex-end;
           gap: 6px;
         }
-        .hud-center {
+        .hud-right {
           order: 3;
           flex: 1 0 100%;
           justify-content: space-between;
           border-top: 1px solid rgba(0, 245, 212, 0.16);
-          padding-top: 4px;
-          gap: 8px;
+          padding-top: 5px;
+          gap: 6px;
         }
         .hud-level-name {
           display: none;
         }
         .hud-btn {
           padding: 0;
-          width: 44px;
+          flex: 1 1 0;
+          max-width: 68px;
+          min-width: 44px;
           height: 44px;
         }
         .hud-btn-label {
           display: none;
         }
         .hud-timer {
-          font-size: 13px;
+          font-size: 12px;
         }
         .hud-stats {
-          font-size: 12px;
-          gap: 6px;
+          font-size: 11px;
+          gap: 5px;
         }
         .hud-gravity {
-          min-width: 46px;
+          min-width: 44px;
         }
         .hud-cd-track {
-          width: 44px;
+          width: 42px;
         }
         #mobile-tap-hint.visible {
           display: block;
@@ -678,6 +718,9 @@
         </div>
 
         <div class="hud-row hud-right">
+          <button id="hud-btn-fullscreen" class="hud-btn" type="button" aria-label="切换全屏">
+            <span id="hud-fs-icon">⛶</span><span id="hud-fs-label" class="hud-btn-label">全屏</span>
+          </button>
           <button id="hud-btn-bgm" class="hud-btn" type="button" aria-label="开关背景音乐">
             <span id="hud-bgm-icon">🎵</span><span class="hud-btn-label">音乐</span>
           </button>
@@ -701,7 +744,7 @@
           <div id="start-banner-sub" class="start-banner-sub">开始后角色将自动向右移动 · 着地时可翻转重力</div>
           <div id="start-banner-hints" class="start-banner-hints"></div>
         </div>
-        <div id="mobile-tap-hint">点击屏幕任意空白处翻转重力</div>
+        <div id="mobile-tap-hint">轻触屏幕任意位置即可零延迟翻转重力</div>
         <div id="dev-bar"></div>
       </main>
     </div>

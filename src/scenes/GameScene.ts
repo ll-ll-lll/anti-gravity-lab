@@ -34,6 +34,7 @@ import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom, MechanicHintChip } from '../ui/GameHudDom';
 import { getChapterTheme } from '../utils/chapterThemes';
 import { RENDER_SCALE } from '../utils/display';
+import { toggleFullscreen } from '../utils/fullscreen';
 import { getLevelRecord, recordLevelClear } from '../utils/storage';
 
 function buildLevelHints(level: LevelData, hasGhost: boolean): MechanicHintChip[] {
@@ -125,6 +126,7 @@ export class GameScene extends Phaser.Scene {
   private gravityDir: GravityDir = 1;
   private flipCooldownTimer = 0;
   private flipBufferTimer = 0;
+  private coyoteTimer = 0;
   private startGraceTimer = 0;
   private hasAirFlip = false;
   private currentSpeedX: number = GAME_CONFIG.BASE_SPEED_X;
@@ -167,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.gravityDir = this.level.spawn.gravityDir ?? 1;
     this.flipCooldownTimer = 0;
     this.flipBufferTimer = 0;
+    this.coyoteTimer = 0;
     this.startGraceTimer = 0;
     this.hasAirFlip = false;
     this.currentSpeedX = GAME_CONFIG.BASE_SPEED_X;
@@ -543,6 +546,12 @@ export class GameScene extends Phaser.Scene {
       this.handleRestartAction();
     });
 
+    // F 键快捷切换全屏
+    this.input.keyboard?.on('keydown-F', () => {
+      soundEngine.unlock();
+      void toggleFullscreen();
+    });
+
     // 开发模式调试快捷键
     if (IS_DEV) {
       this.input.keyboard?.on('keydown-I', () => {
@@ -666,6 +675,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     const grounded = this.isPlayerGrounded();
+    if (grounded) {
+      this.coyoteTimer = GAME_CONFIG.COYOTE_TIME;
+    } else if (this.coyoteTimer > 0) {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - stepDt);
+    }
+
     if (grounded && !this.wasGrounded) {
       this.player.onLand();
       // 着地瞬间脚底轻质电磁火花（首帧落地不触发）
@@ -688,14 +703,16 @@ export class GameScene extends Phaser.Scene {
     }
     this.wasGrounded = grounded;
 
-    // 着地或持有空中充能环时触发手动翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
-    const canFlipNow = grounded || this.hasAirFlip;
+    // 着地、土狼宽容期内或持有空中充能环时触发手动翻转（0.16s 预输入缓冲 + 0.085s 离地宽容 + 0.25s 冷却）
+    const canGroundFlip = grounded || this.coyoteTimer > 0;
+    const canFlipNow = canGroundFlip || this.hasAirFlip;
     if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && canFlipNow) {
       this.recordedFlipTimes.push(Math.max(0.01, Number((this.elapsedTime - stepDt).toFixed(3))));
-      if (!grounded && this.hasAirFlip) {
+      if (!canGroundFlip && this.hasAirFlip) {
         this.hasAirFlip = false;
         this.player.setAirFlipCharge(false);
       }
+      this.coyoteTimer = 0;
       this.executeGravityFlip(false);
     }
 
@@ -865,6 +882,7 @@ export class GameScene extends Phaser.Scene {
   private executeGravityFlip(fromField = false): void {
     this.gravityDir = this.gravityDir === 1 ? -1 : 1;
     this.flipBufferTimer = 0;
+    this.coyoteTimer = 0;
     this.flipCooldownTimer = fromField ? 0.12 : GAME_CONFIG.FLIP_COOLDOWN;
 
     const body = this.player.body;

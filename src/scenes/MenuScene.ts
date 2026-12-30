@@ -5,6 +5,7 @@ import { ALL_LEVELS } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
 import { applyHiDpiCamera } from '../utils/display';
+import { isFullscreenActive, onFullscreenChange, toggleFullscreen } from '../utils/fullscreen';
 import { getEndlessRecord, getLevelRecord, getTotalStars } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
@@ -15,6 +16,8 @@ export class MenuScene extends Phaser.Scene {
   private flipDemoTimer = 0;
   private muteLabel!: Phaser.GameObjects.Text;
   private bgmLabel!: Phaser.GameObjects.Text;
+  private fsLabel!: Phaser.GameObjects.Text;
+  private offFullscreen?: () => void;
 
   constructor() {
     super('MenuScene');
@@ -63,9 +66,15 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0, 0.5);
 
-    // 音乐 & 音效开关
+    // 全屏、音乐与音效开关
+    this.createFullscreenButton(GAME_CONFIG.WIDTH - 410, 78);
     this.createBgmButton(GAME_CONFIG.WIDTH - 270, 78);
     this.createMuteButton(GAME_CONFIG.WIDTH - 130, 78);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.offFullscreen?.();
+      this.offFullscreen = undefined;
+    });
 
     // 主标题（带霓虹发光层次）
     this.add
@@ -161,7 +170,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         cx,
         GAME_CONFIG.HEIGHT - 64,
-        '操作：空格 / ↑ / 鼠标左键 / 触屏点按 翻转重力（着地或持充能环可翻转 · 0.1s 预输入缓冲）',
+        '操作：空格 / ↑ / 鼠标左键 / 触屏点按 翻转重力（着地或持充能环可翻转 · F 键全屏）',
         {
           fontSize: '15px',
           color: PALETTE.TEXT_MUTED,
@@ -177,6 +186,41 @@ export class MenuScene extends Phaser.Scene {
     };
     this.input.keyboard?.once('keydown-ENTER', startKey);
     this.input.keyboard?.once('keydown-SPACE', startKey);
+  }
+
+  private createFullscreenButton(x: number, y: number): void {
+    const bg = this.add.graphics();
+    const redraw = (active: boolean) => {
+      bg.clear();
+      bg.fillStyle(PALETTE.BG_PANEL, 0.9);
+      bg.fillRoundedRect(-64, -20, 128, 40, 8);
+      bg.lineStyle(1.5, active ? PALETTE.NEON_CYAN : 0x60a5fa, 0.85);
+      bg.strokeRoundedRect(-64, -20, 128, 40, 8);
+    };
+    redraw(isFullscreenActive());
+
+    this.fsLabel = this.add
+      .text(0, 0, isFullscreenActive() ? '✕ 退出全屏' : '⛶ 全屏显示', {
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: PALETTE.TEXT_PRIMARY,
+      })
+      .setOrigin(0.5);
+
+    this.offFullscreen = onFullscreenChange((active) => {
+      if (!this.fsLabel?.active) return;
+      this.fsLabel.setText(active ? '✕ 退出全屏' : '⛶ 全屏显示');
+      redraw(active);
+    });
+
+    const hit = this.add.rectangle(0, 0, 128, 40, 0xffffff, 0).setInteractive({ useHandCursor: true });
+    hit.on('pointerup', () => {
+      soundEngine.unlock();
+      soundEngine.playUiClick();
+      void toggleFullscreen();
+    });
+
+    this.add.container(x, y, [bg, this.fsLabel, hit]);
   }
 
   private createBgmButton(x: number, y: number): void {
