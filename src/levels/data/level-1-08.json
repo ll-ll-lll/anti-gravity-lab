@@ -1,0 +1,48 @@
+{
+  "id": "1-08",
+  "chapter": 1,
+  "index": 8,
+  "name": "逆转力场",
+  "subtitle": "新机关：反重力场 · 进入紫光力场即刻自动翻转重力",
+  "tileSize": 40,
+  "widthCols": 82,
+  "heightRows": 18,
+  "targetTime": 12.2,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 78, "row": 14, "w": 2, "h": 3 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 81, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 80, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 16, "h": 1 },
+    { "col": 25, "row": 17, "w": 28, "h": 1 },
+    { "col": 60, "row": 17, "w": 21, "h": 1 },
+
+    { "col": 34, "row": 10, "w": 9, "h": 1 },
+    { "col": 63, "row": 9, "w": 8, "h": 1 }
+  ],
+  "spikes": [
+    { "col": 35, "row": 1, "dir": "down", "count": 2 },
+    { "col": 39, "row": 16, "dir": "up", "count": 2 },
+    { "col": 65, "row": 1, "dir": "down", "count": 2 },
+    { "col": 73, "row": 16, "dir": "up", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 22.0, "row": 1.8 },
+    { "id": "c2", "col": 38.5, "row": 9.2 },
+    { "id": "c3", "col": 67.0, "row": 8.2 }
+  ],
+  "lasers": [
+    { "id": "l1", "col": 46, "row": 1, "orientation": "vertical", "length": 8, "mode": "static" }
+  ],
+  "switches": [],
+  "doors": [],
+  "gravityFields": [
+    { "id": "gf1", "col": 14, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf2", "col": 30, "row": 1, "w": 2, "h": 6 },
+    { "id": "gf3", "col": 50, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf4", "col": 60, "row": 1, "w": 2, "h": 6 }
+  ]
+}

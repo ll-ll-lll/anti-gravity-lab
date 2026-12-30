@@ -1,0 +1,55 @@
+{
+  "id": "1-09",
+  "chapter": 1,
+  "index": 9,
+  "name": "复合力场",
+  "subtitle": "反重力场、闪烁激光与开关气闸的连续协同",
+  "tileSize": 40,
+  "widthCols": 86,
+  "heightRows": 18,
+  "targetTime": 12.8,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 82, "row": 14, "w": 2, "h": 3 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 85, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 84, "h": 1 },
+    { "col": 1, "row": 17, "w": 25, "h": 1 },
+    { "col": 32, "row": 17, "w": 28, "h": 1 },
+    { "col": 63, "row": 17, "w": 22, "h": 1 },
+
+    { "col": 34, "row": 6, "w": 1, "h": 11 },
+    { "col": 45, "row": 9, "w": 8, "h": 1 },
+    { "col": 68, "row": 1, "w": 1, "h": 11 }
+  ],
+  "spikes": [
+    { "col": 14, "row": 16, "dir": "up", "count": 2 },
+    { "col": 18, "row": 1, "dir": "down", "count": 2 },
+    { "col": 49, "row": 16, "dir": "up", "count": 2 },
+    { "col": 75, "row": 16, "dir": "up", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 22.0, "row": 16.3 },
+    { "id": "c2", "col": 49.0, "row": 8.5 },
+    { "id": "c3", "col": 68.5, "row": 16.3 }
+  ],
+  "lasers": [
+    { "id": "l1", "col": 39, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 0.2 },
+    { "id": "l2", "col": 58, "row": 1, "orientation": "vertical", "length": 8, "mode": "static" },
+    { "id": "l3", "col": 73, "row": 1, "orientation": "vertical", "length": 9, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 0.9 }
+  ],
+  "doors": [
+    { "id": "d1", "col": 34, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 14 },
+    { "id": "d2", "col": 68, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 14 }
+  ],
+  "switches": [
+    { "id": "s1", "col": 21, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" },
+    { "id": "s2", "col": 57, "row": 16, "targetDoorId": "d2", "mode": "timed", "duration": 2.8, "side": "floor" }
+  ],
+  "gravityFields": [
+    { "id": "gf1", "col": 23, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf2", "col": 42, "row": 1, "w": 2, "h": 6 },
+    { "id": "gf3", "col": 60, "row": 8, "w": 2, "h": 6 }
+  ]
+}

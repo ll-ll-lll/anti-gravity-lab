@@ -1,0 +1,48 @@
+{
+  "id": "1-06",
+  "chapter": 1,
+  "index": 6,
+  "name": "闸门协议",
+  "subtitle": "新机关：压力开关 + 移动门 · 触发开关开启前方气闸",
+  "tileSize": 40,
+  "widthCols": 82,
+  "heightRows": 18,
+  "targetTime": 12.6,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 78, "row": 14, "w": 2, "h": 3 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 81, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 80, "h": 1 },
+    { "col": 1, "row": 17, "w": 80, "h": 1 },
+
+    { "col": 32, "row": 1, "w": 1, "h": 11 },
+    { "col": 62, "row": 6, "w": 1, "h": 11 },
+    { "col": 44, "row": 9, "w": 8, "h": 1 }
+  ],
+  "spikes": [
+    { "col": 14, "row": 16, "dir": "up", "count": 2 },
+    { "col": 26, "row": 1, "dir": "down", "count": 2 },
+    { "col": 40, "row": 16, "dir": "up", "count": 2 },
+    { "col": 56, "row": 16, "dir": "up", "count": 2 },
+    { "col": 70, "row": 1, "dir": "down", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 22.0, "row": 15.5 },
+    { "id": "c2", "col": 48.0, "row": 8.0 },
+    { "id": "c3", "col": 62.5, "row": 3.0 }
+  ],
+  "lasers": [
+    { "id": "l1", "col": 37, "row": 1, "orientation": "vertical", "length": 7, "mode": "static" }
+  ],
+  "doors": [
+    { "id": "d1", "col": 32, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 14 },
+    { "id": "d2", "col": 62, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 14 }
+  ],
+  "switches": [
+    { "id": "s1", "col": 21, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" },
+    { "id": "s2", "col": 50, "row": 1, "targetDoorId": "d2", "mode": "permanent", "side": "ceiling" }
+  ],
+  "gravityFields": []
+}

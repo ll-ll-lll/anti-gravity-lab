@@ -1,0 +1,44 @@
+{
+  "id": "1-03",
+  "chapter": 1,
+  "index": 3,
+  "name": "锯齿回廊",
+  "subtitle": "在交错尖刺与上下通道间把握翻转节拍",
+  "tileSize": 40,
+  "widthCols": 76,
+  "heightRows": 18,
+  "targetTime": 11.2,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 72, "row": 14, "w": 2, "h": 3 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 75, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 74, "h": 1 },
+    { "col": 1, "row": 17, "w": 36, "h": 1 },
+    { "col": 44, "row": 17, "w": 31, "h": 1 },
+
+    { "col": 21, "row": 8, "w": 10, "h": 2 },
+    { "col": 38, "row": 11, "w": 7, "h": 1 },
+    { "col": 51, "row": 7, "w": 9, "h": 2 }
+  ],
+  "spikes": [
+    { "col": 13, "row": 16, "dir": "up", "count": 2 },
+    { "col": 19, "row": 1, "dir": "down", "count": 2 },
+    { "col": 25, "row": 16, "dir": "up", "count": 3 },
+    { "col": 30, "row": 1, "dir": "down", "count": 2 },
+    { "col": 45, "row": 1, "dir": "down", "count": 2 },
+    { "col": 47, "row": 16, "dir": "up", "count": 2 },
+    { "col": 54, "row": 1, "dir": "down", "count": 3 },
+    { "col": 63, "row": 16, "dir": "up", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 26.0, "row": 7.5 },
+    { "id": "c2", "col": 41.5, "row": 10.5 },
+    { "id": "c3", "col": 55.5, "row": 16.3 }
+  ],
+  "lasers": [],
+  "switches": [],
+  "doors": [],
+  "gravityFields": []
+}

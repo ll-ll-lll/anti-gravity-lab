@@ -5,7 +5,7 @@ import { ALL_LEVELS } from '../levels';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
 import { applyHiDpiCamera } from '../utils/display';
-import { getTotalStars } from '../utils/storage';
+import { getLevelRecord, getTotalStars } from '../utils/storage';
 import { createNeonButton } from './uiHelpers';
 
 export class MenuScene extends Phaser.Scene {
@@ -86,24 +86,32 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    // 自动定位到第一关未通关的关卡，若均未通关则为 1-01 重力校准
+    const nextTarget =
+      ALL_LEVELS.find((lvl) => !getLevelRecord(lvl.id)?.cleared) ?? ALL_LEVELS[0];
+    const ctaLabel =
+      nextTarget.id === '1-01'
+        ? '▶ 开始实验（1-01 重力校准）'
+        : `▶ 继续实验（${nextTarget.id} ${nextTarget.name}）`;
+
     // 按钮组
     createNeonButton(this, {
       x: cx - 180,
       y: cy + 72,
-      width: 320,
+      width: 340,
       height: 58,
-      label: '▶ 开始实验（1-01 重力校准）',
+      label: ctaLabel,
       accent: PALETTE.NEON_CYAN,
-      fontSize: '20px',
+      fontSize: '19px',
       onClick: () => {
-        this.scene.start('GameScene', { levelId: ALL_LEVELS[0].id });
+        this.scene.start('GameScene', { levelId: nextTarget.id });
       },
     });
 
     createNeonButton(this, {
       x: cx - 180,
       y: cy + 148,
-      width: 320,
+      width: 340,
       height: 52,
       label: '☰  选择关卡',
       accent: PALETTE.NEON_MAGENTA,
@@ -133,7 +141,7 @@ export class MenuScene extends Phaser.Scene {
     const startKey = () => {
       soundEngine.unlock();
       soundEngine.playUiClick();
-      this.scene.start('GameScene', { levelId: ALL_LEVELS[0].id });
+      this.scene.start('GameScene', { levelId: nextTarget.id });
     };
     this.input.keyboard?.once('keydown-ENTER', startKey);
     this.input.keyboard?.once('keydown-SPACE', startKey);

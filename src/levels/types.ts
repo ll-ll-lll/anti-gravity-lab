@@ -42,6 +42,8 @@ export interface SwitchDef {
   targetDoorId: string;
   mode: 'permanent' | 'timed';
   duration?: number;
+  /** 安装面：floor（默认贴底）或 ceiling（贴顶） */
+  side?: 'floor' | 'ceiling';
 }
 
 export interface DoorDef {
@@ -52,6 +54,7 @@ export interface DoorDef {
   h: number;
   openOffsetCols?: number;
   openOffsetRows?: number;
+  /** 开关门速度（格/秒，默认 12） */
   speed?: number;
 }
 
@@ -153,19 +156,19 @@ export const CHAPTER_META: readonly ChapterMeta[] = [
   {
     chapter: 1,
     title: '第 1 章 · 重力校准区',
-    subtitle: '基础翻转、尖刺规避与核心收集',
+    subtitle: '基础翻转、激光墙、开关闸门与反重力场',
     accentColor: '#00f5d4',
   },
   {
     chapter: 2,
     title: '第 2 章 · 脉冲机关区',
-    subtitle: '激光脉冲、开关闸门与反重力场',
+    subtitle: '移动平台、传送带、巡逻无人机与脆弱地板',
     accentColor: '#ff2a85',
   },
   {
     chapter: 3,
     title: '第 3 章 · 极限反应堆',
-    subtitle: '移动平台、传送带、无人机与脆板',
+    subtitle: '全机关综合高速试炼',
     accentColor: '#ffc857',
   },
 ] as const;
@@ -244,7 +247,9 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
   }
 
   if (!Array.isArray(d.cores) || d.cores.length !== 3) {
-    throw new Error(`[${sourceLabel}] 每关必须包含恰好 3 个能量核心（当前 ${Array.isArray(d.cores) ? d.cores.length : 0} 个）`);
+    throw new Error(
+      `[${sourceLabel}] 每关必须包含恰好 3 个能量核心（当前 ${Array.isArray(d.cores) ? d.cores.length : 0} 个）`
+    );
   }
   const coreIds = new Set<string>();
   for (const c of d.cores as CoreDef[]) {
@@ -255,6 +260,89 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
       throw new Error(`[${sourceLabel}] core id 重复: ${c.id}`);
     }
     coreIds.add(c.id);
+  }
+
+  const lasers = (d.lasers as LaserDef[] | undefined) ?? [];
+  for (const l of lasers) {
+    if (
+      typeof l.id !== 'string' ||
+      typeof l.col !== 'number' ||
+      typeof l.row !== 'number' ||
+      (l.orientation !== 'vertical' && l.orientation !== 'horizontal') ||
+      typeof l.length !== 'number' ||
+      l.length <= 0 ||
+      (l.mode !== 'static' && l.mode !== 'blink')
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 laser 定义: ${JSON.stringify(l)}`);
+    }
+    if (l.mode === 'blink') {
+      const onDur = l.onDuration ?? 1.2;
+      const offDur = l.offDuration ?? 1.2;
+      if (onDur <= 0 || offDur <= 0) {
+        throw new Error(`[${sourceLabel}] 闪烁激光 ${l.id} 的 onDuration/offDuration 必须为正数`);
+      }
+    }
+  }
+
+  const doors = (d.doors as DoorDef[] | undefined) ?? [];
+  const doorMap = new Map<string, DoorDef>();
+  for (const door of doors) {
+    if (
+      typeof door.id !== 'string' ||
+      typeof door.col !== 'number' ||
+      typeof door.row !== 'number' ||
+      typeof door.w !== 'number' ||
+      typeof door.h !== 'number' ||
+      door.w <= 0 ||
+      door.h <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 door 定义: ${JSON.stringify(door)}`);
+    }
+    if (doorMap.has(door.id)) {
+      throw new Error(`[${sourceLabel}] door id 重复: ${door.id}`);
+    }
+    doorMap.set(door.id, door);
+  }
+
+  const switches = (d.switches as SwitchDef[] | undefined) ?? [];
+  for (const sw of switches) {
+    if (
+      typeof sw.id !== 'string' ||
+      typeof sw.col !== 'number' ||
+      typeof sw.row !== 'number' ||
+      typeof sw.targetDoorId !== 'string' ||
+      (sw.mode !== 'permanent' && sw.mode !== 'timed')
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 switch 定义: ${JSON.stringify(sw)}`);
+    }
+    const target = doorMap.get(sw.targetDoorId);
+    if (!target) {
+      throw new Error(`[${sourceLabel}] 开关 ${sw.id} 指向不存在的门 ${sw.targetDoorId}`);
+    }
+    if (sw.mode === 'timed' && (typeof sw.duration !== 'number' || sw.duration <= 0.5)) {
+      throw new Error(`[${sourceLabel}] 限时开关 ${sw.id} 的 duration 必须大于 0.5 秒`);
+    }
+    // 开关应在目标门左侧留出足够反应距离（至少 4 格）
+    if (target.col - sw.col < 4) {
+      throw new Error(
+        `[${sourceLabel}] 开关 ${sw.id}（col=${sw.col}）与目标门 ${target.id}（col=${target.col}）反应距离不足 4 格`
+      );
+    }
+  }
+
+  const gravityFields = (d.gravityFields as GravityFieldDef[] | undefined) ?? [];
+  for (const gf of gravityFields) {
+    if (
+      typeof gf.id !== 'string' ||
+      typeof gf.col !== 'number' ||
+      typeof gf.row !== 'number' ||
+      typeof gf.w !== 'number' ||
+      typeof gf.h !== 'number' ||
+      gf.w <= 0 ||
+      gf.h <= 0
+    ) {
+      throw new Error(`[${sourceLabel}] 存在非法 gravityField 定义: ${JSON.stringify(gf)}`);
+    }
   }
 
   if (Array.isArray(d.conveyors)) {
@@ -283,10 +371,10 @@ export function validateLevelData(raw: unknown, sourceLabel = 'level'): LevelDat
     solids: d.solids as SolidRect[],
     spikes: d.spikes as SpikeDef[],
     cores: d.cores as CoreDef[],
-    lasers: (d.lasers as LaserDef[] | undefined) ?? [],
-    switches: (d.switches as SwitchDef[] | undefined) ?? [],
-    doors: (d.doors as DoorDef[] | undefined) ?? [],
-    gravityFields: (d.gravityFields as GravityFieldDef[] | undefined) ?? [],
+    lasers,
+    switches,
+    doors,
+    gravityFields,
     movingPlatforms: (d.movingPlatforms as MovingPlatformDef[] | undefined) ?? [],
     conveyors: (d.conveyors as ConveyorDef[] | undefined) ?? [],
     drones: (d.drones as DroneDef[] | undefined) ?? [],

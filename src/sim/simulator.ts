@@ -1,20 +1,50 @@
-import { GravityDir, LevelData } from '../levels/types';
+import { DoorDef, GravityDir, GravityFieldDef, LaserDef, LevelData, SwitchDef } from '../levels/types';
+import {
+  getDoorProgressRate,
+  getDoorRect,
+  getGravityFieldRect,
+  getLaserHitbox,
+  getSwitchHitbox,
+  isLaserActive,
+  PixelRect,
+  rectsIntersect,
+} from './mechanicsMath';
 import { GAME_CONFIG } from './physicsConfig';
 
-export interface RectBox {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
+export interface CompiledLaser {
+  def: LaserDef;
+  hitbox: PixelRect;
+}
+
+export interface CompiledSwitch {
+  def: SwitchDef;
+  hitbox: PixelRect;
+  targetDoorIndex: number;
+}
+
+export interface CompiledDoor {
+  def: DoorDef;
+  progressRate: number;
+}
+
+export interface CompiledGravityField {
+  def: GravityFieldDef;
+  hitbox: PixelRect;
 }
 
 export interface CompiledLevelGeometry {
+  tileSize: number;
   worldWidth: number;
   worldHeight: number;
-  solids: RectBox[];
-  spikes: RectBox[];
-  cores: RectBox[];
-  goal: RectBox;
+  solids: PixelRect[];
+  spikes: PixelRect[];
+  cores: PixelRect[];
+  lasers: CompiledLaser[];
+  doors: CompiledDoor[];
+  switches: CompiledSwitch[];
+  gravityFields: CompiledGravityField[];
+  hasBlinkLasers: boolean;
+  goal: PixelRect;
 }
 
 export interface SimState {
@@ -26,6 +56,12 @@ export interface SimState {
   cooldown: number;
   time: number;
   coresMask: number;
+  /** 开关状态：0=关闭，-1=永久开启，>0=限时剩余秒数 */
+  switchTimers: number[];
+  /** 移动门开启进度 0..1 */
+  doorProgress: number[];
+  /** 当前身处的反重力场位掩码（进出防抖） */
+  inFieldMask: number;
   alive: boolean;
   cleared: boolean;
 }
@@ -44,11 +80,7 @@ export interface LevelVerificationResult {
   exploredStates: number;
 }
 
-function rectsOverlap(a: RectBox, b: RectBox): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-}
-
-function playerRect(x: number, y: number): RectBox {
+function playerRect(x: number, y: number): PixelRect {
   const hw = GAME_CONFIG.PLAYER_WIDTH / 2;
   const hh = GAME_CONFIG.PLAYER_HEIGHT / 2;
   return { left: x - hw, right: x + hw, top: y - hh, bottom: y + hh };
@@ -56,14 +88,14 @@ function playerRect(x: number, y: number): RectBox {
 
 export function compileLevelGeometry(level: LevelData): CompiledLevelGeometry {
   const ts = level.tileSize;
-  const solids: RectBox[] = level.solids.map((s) => ({
+  const solids: PixelRect[] = level.solids.map((s) => ({
     left: s.col * ts,
     right: (s.col + s.w) * ts,
     top: s.row * ts,
     bottom: (s.row + s.h) * ts,
   }));
 
-  const spikes: RectBox[] = [];
+  const spikes: PixelRect[] = [];
   for (const sp of level.spikes) {
     const count = sp.count ?? 1;
     for (let i = 0; i < count; i++) {
@@ -81,17 +113,39 @@ export function compileLevelGeometry(level: LevelData): CompiledLevelGeometry {
     }
   }
 
-  const cores: RectBox[] = level.cores.map((c) => {
+  const cores: PixelRect[] = level.cores.map((c) => {
     const cx = c.col * ts;
     const cy = c.row * ts;
     return { left: cx - 14, right: cx + 14, top: cy - 14, bottom: cy + 14 };
   });
 
+  const lasers: CompiledLaser[] = (level.lasers ?? []).map((def) => ({
+    def,
+    hitbox: getLaserHitbox(def, ts),
+  }));
+
+  const doorIndexById = new Map<string, number>();
+  const doors: CompiledDoor[] = (level.doors ?? []).map((def, idx) => {
+    doorIndexById.set(def.id, idx);
+    return { def, progressRate: getDoorProgressRate(def) };
+  });
+
+  const switches: CompiledSwitch[] = (level.switches ?? []).map((def) => ({
+    def,
+    hitbox: getSwitchHitbox(def, ts),
+    targetDoorIndex: doorIndexById.get(def.targetDoorId) ?? -1,
+  }));
+
+  const gravityFields: CompiledGravityField[] = (level.gravityFields ?? []).map((def) => ({
+    def,
+    hitbox: getGravityFieldRect(def, ts),
+  }));
+
   const gw = (level.goal.w ?? 2) * ts;
   const gh = (level.goal.h ?? 3) * ts;
   const gx = level.goal.col * ts;
   const gy = level.goal.row * ts;
-  const goal: RectBox = {
+  const goal: PixelRect = {
     left: gx + 5,
     right: gx + gw - 5,
     top: gy + 4,
@@ -99,11 +153,17 @@ export function compileLevelGeometry(level: LevelData): CompiledLevelGeometry {
   };
 
   return {
+    tileSize: ts,
     worldWidth: level.widthCols * ts,
     worldHeight: level.heightRows * ts,
     solids,
     spikes,
     cores,
+    lasers,
+    doors,
+    switches,
+    gravityFields,
+    hasBlinkLasers: lasers.some((l) => l.def.mode === 'blink'),
     goal,
   };
 }
@@ -119,13 +179,16 @@ export function createInitialSimState(level: LevelData): SimState {
     cooldown: 0,
     time: 0,
     coresMask: 0,
+    switchTimers: (level.switches ?? []).map(() => 0),
+    doorProgress: (level.doors ?? []).map(() => 0),
+    inFieldMask: 0,
     alive: true,
     cleared: false,
   };
 }
 
 /**
- * 固定时间步长纯物理推进（与 Phaser Arcade Physics 参数与规则保持一致）
+ * 固定时间步长纯物理推进（与 Phaser 运行时共用参数、激光/开关/门/反重力场规则）
  */
 export function stepSimFrame(
   geom: CompiledLevelGeometry,
@@ -135,7 +198,10 @@ export function stepSimFrame(
 ): SimState {
   if (!prev.alive || prev.cleared) return prev;
 
-  let { x, y, vy, gravityDir, grounded, cooldown, time, coresMask } = prev;
+  let { x, y, vy, gravityDir, grounded, cooldown, time, coresMask, inFieldMask } = prev;
+  const switchTimers = prev.switchTimers.slice();
+  const doorProgress = prev.doorProgress.slice();
+
   const hw = GAME_CONFIG.PLAYER_WIDTH / 2;
   const hh = GAME_CONFIG.PLAYER_HEIGHT / 2;
 
@@ -149,18 +215,28 @@ export function stepSimFrame(
   cooldown = Math.max(0, cooldown - dt);
   time += dt;
 
-  // 1. 水平自动移动并解算 X 轴静态碰撞
+  // 计算当前所有移动门实心矩形
+  const doorRects: PixelRect[] = geom.doors.map((d, i) =>
+    getDoorRect(d.def, doorProgress[i], geom.tileSize)
+  );
+
+  // 1. 水平自动移动并解算 X 轴静态 + 移动门碰撞
   x += GAME_CONFIG.BASE_SPEED_X * dt;
   let box = playerRect(x, y);
   for (const s of geom.solids) {
-    if (rectsOverlap(box, s)) {
-      // 自动向右移动，碰撞静态块左侧
+    if (rectsIntersect(box, s)) {
       x = s.left - hw;
       box = playerRect(x, y);
     }
   }
+  for (const d of doorRects) {
+    if (rectsIntersect(box, d)) {
+      x = d.left - hw;
+      box = playerRect(x, y);
+    }
+  }
 
-  // 2. 垂直重力积分并解算 Y 轴静态碰撞
+  // 2. 垂直重力积分并解算 Y 轴静态 + 移动门碰撞
   vy += gravityDir * GAME_CONFIG.GRAVITY_Y * dt;
   if (vy > GAME_CONFIG.MAX_FALL_SPEED) vy = GAME_CONFIG.MAX_FALL_SPEED;
   if (vy < -GAME_CONFIG.MAX_FALL_SPEED) vy = -GAME_CONFIG.MAX_FALL_SPEED;
@@ -169,8 +245,8 @@ export function stepSimFrame(
   grounded = false;
   box = playerRect(x, y);
 
-  for (const s of geom.solids) {
-    if (!rectsOverlap(box, s)) continue;
+  const resolveY = (s: PixelRect) => {
+    if (!rectsIntersect(box, s)) return;
     if (vy >= 0) {
       y = s.top - hh;
       vy = 0;
@@ -181,29 +257,126 @@ export function stepSimFrame(
       if (gravityDir === -1) grounded = true;
     }
     box = playerRect(x, y);
-  }
+  };
+
+  for (const s of geom.solids) resolveY(s);
+  for (const d of doorRects) resolveY(d);
 
   // 3. 边界死亡检测
   if (y < -36 || y > geom.worldHeight + 36) {
-    return { x, y, vy, gravityDir, grounded, cooldown, time, coresMask, alive: false, cleared: false };
+    return {
+      x,
+      y,
+      vy,
+      gravityDir,
+      grounded,
+      cooldown,
+      time,
+      coresMask,
+      switchTimers,
+      doorProgress,
+      inFieldMask,
+      alive: false,
+      cleared: false,
+    };
   }
 
   // 4. 尖刺死亡检测
   for (const sp of geom.spikes) {
-    if (rectsOverlap(box, sp)) {
-      return { x, y, vy, gravityDir, grounded, cooldown, time, coresMask, alive: false, cleared: false };
+    if (rectsIntersect(box, sp)) {
+      return {
+        x,
+        y,
+        vy,
+        gravityDir,
+        grounded,
+        cooldown,
+        time,
+        coresMask,
+        switchTimers,
+        doorProgress,
+        inFieldMask,
+        alive: false,
+        cleared: false,
+      };
     }
   }
 
-  // 5. 能量核心收集检测
+  // 5. 压力开关步进与触发 + 移动门平滑开合
+  for (let i = 0; i < geom.switches.length; i++) {
+    const sw = geom.switches[i];
+    if (sw.def.mode === 'timed' && switchTimers[i] > 0) {
+      switchTimers[i] = Math.max(0, switchTimers[i] - dt);
+    }
+    if (rectsIntersect(box, sw.hitbox)) {
+      if (sw.def.mode === 'permanent') {
+        switchTimers[i] = -1;
+      } else {
+        switchTimers[i] = sw.def.duration ?? 2.2;
+      }
+    }
+  }
+  for (let dIdx = 0; dIdx < geom.doors.length; dIdx++) {
+    let shouldOpen = false;
+    for (let sIdx = 0; sIdx < geom.switches.length; sIdx++) {
+      if (geom.switches[sIdx].targetDoorIndex === dIdx && switchTimers[sIdx] !== 0) {
+        shouldOpen = true;
+        break;
+      }
+    }
+    const rate = geom.doors[dIdx].progressRate;
+    if (shouldOpen) {
+      doorProgress[dIdx] = Math.min(1, doorProgress[dIdx] + rate * dt);
+    } else {
+      doorProgress[dIdx] = Math.max(0, doorProgress[dIdx] - rate * dt);
+    }
+  }
+
+  // 6. 反重力场进入自动翻转（单次进出防抖）
+  for (let i = 0; i < geom.gravityFields.length; i++) {
+    const bit = 1 << i;
+    const inside = rectsIntersect(box, geom.gravityFields[i].hitbox);
+    if (inside && (inFieldMask & bit) === 0) {
+      inFieldMask |= bit;
+      gravityDir = gravityDir === 1 ? -1 : 1;
+      cooldown = 0.12;
+      vy = gravityDir * GAME_CONFIG.FLIP_INITIAL_VY;
+      grounded = false;
+    } else if (!inside && (inFieldMask & bit) !== 0) {
+      inFieldMask &= ~bit;
+    }
+  }
+
+  // 7. 激光墙激活杀伤检测
+  for (const laser of geom.lasers) {
+    if (isLaserActive(laser.def, time) && rectsIntersect(box, laser.hitbox)) {
+      return {
+        x,
+        y,
+        vy,
+        gravityDir,
+        grounded,
+        cooldown,
+        time,
+        coresMask,
+        switchTimers,
+        doorProgress,
+        inFieldMask,
+        alive: false,
+        cleared: false,
+      };
+    }
+  }
+
+  // 8. 能量核心收集检测
   for (let i = 0; i < geom.cores.length; i++) {
-    if ((coresMask & (1 << i)) === 0 && rectsOverlap(box, geom.cores[i])) {
+    if ((coresMask & (1 << i)) === 0 && rectsIntersect(box, geom.cores[i])) {
       coresMask |= 1 << i;
     }
   }
 
-  // 6. 终点舱门检测
-  const cleared = rectsOverlap(box, geom.goal);
+  // 9. 终点舱门检测
+  const cleared = rectsIntersect(box, geom.goal);
 
   return {
     x,
@@ -214,6 +387,9 @@ export function stepSimFrame(
     cooldown,
     time,
     coresMask,
+    switchTimers,
+    doorProgress,
+    inFieldMask,
     alive: true,
     cleared,
   };
@@ -233,9 +409,10 @@ export function verifyLevelSolvable(
   options?: { maxTimeSec?: number; decisionFrames?: number; maxStates?: number }
 ): LevelVerificationResult {
   const geom = compileLevelGeometry(level);
-  const maxTimeSec = options?.maxTimeSec ?? Math.max(25, (geom.worldWidth / GAME_CONFIG.BASE_SPEED_X) * 2.5);
+  const maxTimeSec =
+    options?.maxTimeSec ?? Math.max(25, (geom.worldWidth / GAME_CONFIG.BASE_SPEED_X) * 2.5);
   const decisionFrames = options?.decisionFrames ?? 3; // 每 0.05s 一个决策点（20Hz 人类可操作频率）
-  const maxStates = options?.maxStates ?? 120_000;
+  const maxStates = options?.maxStates ?? 180_000;
 
   const start = createInitialSimState(level);
   const queue: SearchNode[] = [{ state: start, flipTimes: [] }];
@@ -269,7 +446,9 @@ export function verifyLevelSolvable(
 
       if (!cur.alive) continue;
 
-      const nextFlips = doFlip ? [...node.flipTimes, Number(st.time.toFixed(2))] : node.flipTimes;
+      const nextFlips = doFlip
+        ? [...node.flipTimes, Number(st.time.toFixed(2))]
+        : node.flipTimes;
 
       if (cur.cleared) {
         if (minClearTime === null || cur.time < minClearTime) {
@@ -282,7 +461,6 @@ export function verifyLevelSolvable(
             allCoresFlipTimes = nextFlips;
           }
         }
-        // 已找到最快通关且已验证全核心路径时即可提前结束
         if (minClearTime !== null && allCoresClearTime !== null) {
           return {
             levelId: level.id,
@@ -301,8 +479,19 @@ export function verifyLevelSolvable(
         continue;
       }
 
-      // 状态去重桶（保留核心收集组合，确保不会剪枝掉 3 核心路线）
-      const key = `${Math.round(cur.x / 6)}|${Math.round(cur.y / 6)}|${Math.round(cur.vy / 100)}|${cur.gravityDir}|${cur.grounded ? 1 : 0}|${cur.cooldown > 0 ? 1 : 0}|${cur.coresMask}`;
+      // 状态去重桶（包含核心掩码、开关/门状态与闪烁激光相位）
+      const swSig = cur.switchTimers.length
+        ? cur.switchTimers.map((t) => (t < 0 ? 'P' : Math.ceil(t * 2))).join(',')
+        : '';
+      const doorSig = cur.doorProgress.length
+        ? cur.doorProgress.map((p) => Math.round(p * 4)).join(',')
+        : '';
+      const timeSig = geom.hasBlinkLasers ? Math.floor(cur.time * 5) : 0;
+      const key =
+        `${Math.round(cur.x / 6)}|${Math.round(cur.y / 6)}|${Math.round(cur.vy / 100)}|` +
+        `${cur.gravityDir}|${cur.grounded ? 1 : 0}|${cur.cooldown > 0 ? 1 : 0}|` +
+        `${cur.coresMask}|${cur.inFieldMask}|${swSig}|${doorSig}|${timeSig}`;
+
       if (visited.has(key)) continue;
       visited.add(key);
 

@@ -8,8 +8,15 @@ import {
   LabBackground,
 } from '../entities/LabVisuals';
 import { PlayerRobot } from '../entities/PlayerRobot';
+import {
+  GravityFieldEntity,
+  LaserWallEntity,
+  MovingDoorEntity,
+  SwitchPadEntity,
+} from '../entities/Stage2Mechanics';
 import { ALL_LEVELS, getLevelById, getNextLevelId, LevelData } from '../levels';
 import { GravityDir } from '../levels/types';
+import { rectsIntersect } from '../sim/mechanicsMath';
 import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
 import { gameHudDom } from '../ui/GameHudDom';
 import { RENDER_SCALE } from '../utils/display';
@@ -58,7 +65,12 @@ export class GameScene extends Phaser.Scene {
   private solidsGroup!: Phaser.Physics.Arcade.StaticGroup;
   private spikesGroup!: Phaser.Physics.Arcade.StaticGroup;
   private cores: EnergyCoreVisual[] = [];
+  private lasers: LaserWallEntity[] = [];
+  private doors: MovingDoorEntity[] = [];
+  private switches: SwitchPadEntity[] = [];
+  private gravityFields: GravityFieldEntity[] = [];
   private goal!: GoalPortalVisual;
+  private visualPhase = 0;
 
   // 核心玩法状态
   private gravityDir: GravityDir = 1;
@@ -118,7 +130,12 @@ export class GameScene extends Phaser.Scene {
     this.isInvincible = false;
     this.cameraTilt = 0;
     this.cameraTiltVelocity = 0;
+    this.visualPhase = 0;
     this.cores = [];
+    this.lasers = [];
+    this.doors = [];
+    this.switches = [];
+    this.gravityFields = [];
   }
 
   public create(): void {
@@ -201,6 +218,30 @@ export class GameScene extends Phaser.Scene {
       this.cores.push(core);
     });
 
+    // 构建移动门与压力开关（阶段 2 机关）
+    const doorMap = new Map<string, MovingDoorEntity>();
+    (this.level.doors ?? []).forEach((doorDef, idx) => {
+      const door = new MovingDoorEntity(this, doorDef, ts, idx);
+      this.doors.push(door);
+      doorMap.set(doorDef.id, door);
+    });
+    for (const swDef of this.level.switches ?? []) {
+      const targetDoor = doorMap.get(swDef.targetDoorId);
+      if (targetDoor) {
+        this.switches.push(new SwitchPadEntity(this, swDef, targetDoor, ts));
+      }
+    }
+
+    // 构建反重力场（进入即触发翻转）
+    for (const gfDef of this.level.gravityFields ?? []) {
+      this.gravityFields.push(new GravityFieldEntity(this, gfDef, ts));
+    }
+
+    // 构建激光墙（固定 / 周期闪烁）
+    for (const laserDef of this.level.lasers ?? []) {
+      this.lasers.push(new LaserWallEntity(this, laserDef, ts));
+    }
+
     // 构建终点舱门
     const goalW = (this.level.goal.w ?? 2) * ts;
     const goalH = (this.level.goal.h ?? 3) * ts;
@@ -222,6 +263,9 @@ export class GameScene extends Phaser.Scene {
 
     // 碰撞与重叠检测
     this.physics.add.collider(this.player.collider, this.solidsGroup);
+    for (const door of this.doors) {
+      this.physics.add.collider(this.player.collider, door.collider);
+    }
 
     this.physics.add.overlap(this.player.collider, this.spikesGroup, () => {
       if (!this.isInvincible && !this.isWaitingToStart) {
@@ -448,9 +492,68 @@ export class GameScene extends Phaser.Scene {
     }
     this.wasGrounded = grounded;
 
-    // 仅限着地时触发翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
+    // 仅限着地时触发手动翻转（支持 0.1s 预输入缓冲 + 0.25s 冷却）
     if (this.flipBufferTimer > 0 && this.flipCooldownTimer <= 0 && grounded) {
-      this.executeGravityFlip();
+      this.executeGravityFlip(false);
+    }
+
+    // 玩家当前碰撞盒
+    const playerBox = {
+      left: body.left,
+      right: body.right,
+      top: body.top,
+      bottom: body.bottom,
+    };
+
+    // 1. 压力开关与移动门联动
+    for (const sw of this.switches) {
+      sw.step(stepDt);
+      if (rectsIntersect(playerBox, sw.hitbox)) {
+        const newlyTriggered = sw.trigger();
+        if (newlyTriggered) {
+          soundEngine.playSwitch();
+          const swSparks = this.add.particles(body.center.x, body.center.y, 'particle-glow', {
+            speed: { min: 50, max: 150 },
+            scale: { start: 0.7, end: 0 },
+            alpha: { start: 0.95, end: 0 },
+            tint: [sw.accentColor, 0xffffff],
+            lifespan: 220,
+            emitting: false,
+          });
+          swSparks.setDepth(22);
+          this.flashCam.ignore(swSparks);
+          swSparks.explode(10);
+          this.time.delayedCall(260, () => swSparks.destroy());
+        }
+      }
+    }
+    for (const door of this.doors) {
+      const shouldOpen = this.switches.some(
+        (sw) => sw.def.targetDoorId === door.def.id && sw.activated
+      );
+      door.step(stepDt, shouldOpen);
+    }
+
+    // 2. 反重力场（进入即触发翻转，单次进出防抖）
+    for (const gf of this.gravityFields) {
+      const inside = rectsIntersect(playerBox, gf.hitbox);
+      if (inside && !gf.playerInside) {
+        gf.playerInside = true;
+        gf.onTriggerFlash();
+        this.executeGravityFlip(true);
+      } else if (!inside && gf.playerInside) {
+        gf.playerInside = false;
+      }
+    }
+
+    // 3. 激光墙碰撞杀伤检测
+    if (!this.isInvincible) {
+      for (const laser of this.lasers) {
+        if (laser.isActiveAt(this.elapsedTime) && rectsIntersect(playerBox, laser.hitbox)) {
+          this.triggerDeath();
+          return;
+        }
+      }
     }
 
     // 掉出上下边界立即死亡
@@ -460,7 +563,7 @@ export class GameScene extends Phaser.Scene {
           body.center.x,
           Phaser.Math.Clamp(body.center.y, 60, this.worldHeight - 80)
         );
-        this.executeGravityFlip();
+        this.executeGravityFlip(true);
       } else {
         this.triggerDeath();
       }
@@ -472,10 +575,10 @@ export class GameScene extends Phaser.Scene {
     return this.gravityDir === 1 ? body.blocked.down : body.blocked.up;
   }
 
-  private executeGravityFlip(): void {
+  private executeGravityFlip(fromField = false): void {
     this.gravityDir = this.gravityDir === 1 ? -1 : 1;
     this.flipBufferTimer = 0;
-    this.flipCooldownTimer = GAME_CONFIG.FLIP_COOLDOWN;
+    this.flipCooldownTimer = fromField ? 0.12 : GAME_CONFIG.FLIP_COOLDOWN;
 
     const body = this.player.body;
     body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
@@ -489,7 +592,11 @@ export class GameScene extends Phaser.Scene {
     this.cameraTiltVelocity += this.gravityDir === -1 ? -0.18 : 0.18;
 
     // 脚下电磁翻转火花粒子
-    const sparkColor = this.gravityDir === 1 ? PALETTE.NEON_CYAN : PALETTE.NEON_MAGENTA;
+    const sparkColor = fromField
+      ? PALETTE.NEON_VIOLET
+      : this.gravityDir === 1
+        ? PALETTE.NEON_CYAN
+        : PALETTE.NEON_MAGENTA;
     const emitter = this.add.particles(body.center.x, body.center.y, 'particle-glow', {
       speed: { min: 60, max: 180 },
       angle: { min: 0, max: 360 },
@@ -504,7 +611,7 @@ export class GameScene extends Phaser.Scene {
     emitter.explode(10);
     this.time.delayedCall(260, () => emitter.destroy());
 
-    gameHudDom.setGravity(this.gravityDir, 0);
+    gameHudDom.setGravity(this.gravityDir, fromField ? 0.5 : 0);
   }
 
   private triggerDeath(): void {
@@ -740,12 +847,30 @@ export class GameScene extends Phaser.Scene {
 
   public update(_time: number, delta: number): void {
     const animDt = Math.min(delta / 1000, 0.05);
+    this.visualPhase += animDt;
 
     const view = this.cameras.main.worldView;
     this.bg.update(animDt, view.x, view.y);
     this.goal.update(animDt);
     for (const c of this.cores) {
       c.update(animDt);
+    }
+    for (const laser of this.lasers) {
+      laser.render(this.elapsedTime, this.visualPhase);
+    }
+    for (const gf of this.gravityFields) {
+      gf.render(this.visualPhase, animDt);
+    }
+    for (const door of this.doors) {
+      let isOpenCmd = false;
+      let maxRemain = 0;
+      for (const sw of this.switches) {
+        if (sw.def.targetDoorId === door.def.id && sw.activated) {
+          isOpenCmd = true;
+          maxRemain = Math.max(maxRemain, sw.getRemainingRatio());
+        }
+      }
+      door.render(isOpenCmd, maxRemain);
     }
 
     if (this.isPaused || this.isDead || this.isCleared) {

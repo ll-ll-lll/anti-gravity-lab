@@ -1,0 +1,59 @@
+{
+  "id": "1-10",
+  "chapter": 1,
+  "index": 10,
+  "name": "第一区终试",
+  "subtitle": "第一章综合挑战 · 激光、开关气闸与反重力场全融合",
+  "tileSize": 40,
+  "widthCols": 94,
+  "heightRows": 18,
+  "targetTime": 14.2,
+  "spawn": { "col": 2.5, "row": 16.5, "gravityDir": 1 },
+  "goal": { "col": 90, "row": 14, "w": 2, "h": 3 },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 93, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 92, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 26, "h": 1 },
+    { "col": 34, "row": 17, "w": 59, "h": 1 },
+
+    { "col": 32, "row": 6, "w": 1, "h": 11 },
+    { "col": 44, "row": 9, "w": 9, "h": 1 },
+    { "col": 76, "row": 1, "w": 1, "h": 11 }
+  ],
+  "spikes": [
+    { "col": 14, "row": 16, "dir": "up", "count": 2 },
+    { "col": 19, "row": 1, "dir": "down", "count": 2 },
+    { "col": 38, "row": 16, "dir": "up", "count": 2 },
+    { "col": 56, "row": 16, "dir": "up", "count": 2 },
+    { "col": 69, "row": 1, "dir": "down", "count": 2 },
+    { "col": 84, "row": 16, "dir": "up", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 29.0, "row": 1.6 },
+    { "id": "c2", "col": 48.5, "row": 8.5 },
+    { "id": "c3", "col": 76.5, "row": 16.3 }
+  ],
+  "lasers": [
+    { "id": "l1", "col": 17, "row": 10, "orientation": "vertical", "length": 7, "mode": "static" },
+    { "id": "l2", "col": 37, "row": 1, "orientation": "vertical", "length": 8, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 1.2 },
+    { "id": "l3", "col": 55, "row": 8, "orientation": "horizontal", "length": 4, "mode": "static" },
+    { "id": "l4", "col": 64, "row": 10, "orientation": "vertical", "length": 7, "mode": "blink", "onDuration": 0.9, "offDuration": 1.4, "phaseOffset": 1.1 },
+    { "id": "l5", "col": 81, "row": 1, "orientation": "vertical", "length": 8, "mode": "static" }
+  ],
+  "doors": [
+    { "id": "d1", "col": 32, "row": 1, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": 5, "speed": 15 },
+    { "id": "d2", "col": 76, "row": 12, "w": 1, "h": 5, "openOffsetCols": 0, "openOffsetRows": -5, "speed": 15 }
+  ],
+  "switches": [
+    { "id": "s1", "col": 23, "row": 16, "targetDoorId": "d1", "mode": "permanent", "side": "floor" },
+    { "id": "s2", "col": 62, "row": 1, "targetDoorId": "d2", "mode": "timed", "duration": 3.0, "side": "ceiling" }
+  ],
+  "gravityFields": [
+    { "id": "gf1", "col": 25, "row": 12, "w": 2, "h": 5 },
+    { "id": "gf2", "col": 41, "row": 1, "w": 2, "h": 6 },
+    { "id": "gf3", "col": 66, "row": 1, "w": 2, "h": 6 }
+  ]
+}
