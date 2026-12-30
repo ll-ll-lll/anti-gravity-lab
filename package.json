@@ -1,0 +1,24 @@
+{
+  "name": "anti-gravity-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "反重力实验室 — Vite + TypeScript + Phaser 3 横版反重力闯关游戏",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/verify-levels.ts",
+    "test:levels": "tsx scripts/verify-levels.ts"
+  },
+  "dependencies": {
+    "phaser": "^3.88.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

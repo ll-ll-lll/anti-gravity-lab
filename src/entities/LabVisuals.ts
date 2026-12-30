@@ -1,0 +1,429 @@
+import Phaser from 'phaser';
+import { GravityDir, SolidRect, SpikeDef } from '../levels/types';
+import { GAME_CONFIG, PALETTE } from '../sim/physicsConfig';
+
+/**
+ * 生成运行时通用程序化贴图（纯代码，零外部图片资源）
+ */
+export function ensureProceduralTextures(scene: Phaser.Scene): void {
+  if (!scene.textures.exists('px-blank')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(0, 0, 4, 4);
+    g.generateTexture('px-blank', 4, 4);
+    g.destroy();
+  }
+
+  if (!scene.textures.exists('particle-glow')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 0.25);
+    g.fillCircle(8, 8, 8);
+    g.fillStyle(0xffffff, 0.7);
+    g.fillCircle(8, 8, 5);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(8, 8, 2.5);
+    g.generateTexture('particle-glow', 16, 16);
+    g.destroy();
+  }
+
+  if (!scene.textures.exists('particle-shard')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 1);
+    g.fillPoints(
+      [
+        new Phaser.Geom.Point(6, 0),
+        new Phaser.Geom.Point(12, 6),
+        new Phaser.Geom.Point(6, 12),
+        new Phaser.Geom.Point(0, 6),
+      ],
+      true
+    );
+    g.generateTexture('particle-shard', 12, 12);
+    g.destroy();
+  }
+}
+
+interface AmbientDot {
+  x: number;
+  y: number;
+  speed: number;
+  size: number;
+  color: number;
+  alpha: number;
+}
+
+/**
+ * 科幻反重力实验室动态背景：
+ * - 深色实验室网格、竖向光柱与电路线条
+ * - 漂浮粒子方向随重力翻转实时反向
+ */
+export class LabBackground {
+  private readonly staticGfx: Phaser.GameObjects.Graphics;
+  private readonly particleGfx: Phaser.GameObjects.Graphics;
+  private readonly dots: AmbientDot[] = [];
+  private currentDriftDir = -1; // 正常重力时粒子缓慢向上飘，反转重力时向下飘
+  private targetDriftDir = -1;
+
+  constructor(scene: Phaser.Scene, _worldWidth: number, _worldHeight: number) {
+    this.staticGfx = scene.add.graphics().setScrollFactor(0).setDepth(-20);
+    this.particleGfx = scene.add.graphics().setScrollFactor(0).setDepth(-15);
+
+    this.drawStaticBackdrop();
+
+    for (let i = 0; i < 54; i++) {
+      this.dots.push({
+        x: Math.random() * GAME_CONFIG.WIDTH,
+        y: Math.random() * GAME_CONFIG.HEIGHT,
+        speed: 22 + Math.random() * 58,
+        size: 1.4 + Math.random() * 2.4,
+        color: i % 3 === 0 ? PALETTE.NEON_MAGENTA : PALETTE.NEON_CYAN,
+        alpha: 0.18 + Math.random() * 0.42,
+      });
+    }
+  }
+
+  private drawStaticBackdrop(): void {
+    const g = this.staticGfx;
+    const w = GAME_CONFIG.WIDTH;
+    const h = GAME_CONFIG.HEIGHT;
+
+    g.fillStyle(PALETTE.BG_DEEP, 1);
+    g.fillRect(0, 0, w, h);
+
+    // 实验室远景光带
+    g.fillStyle(0x0b162c, 0.7);
+    g.fillRect(0, 80, w, h - 160);
+
+    // 细网格线
+    g.lineStyle(1, PALETTE.GRID_LINE, 0.45);
+    for (let x = 0; x <= w; x += 40) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, h);
+      g.strokePath();
+    }
+    for (let y = 0; y <= h; y += 40) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.strokePath();
+    }
+
+    // 远景科幻实验室立柱与霓虹导轨
+    for (let x = 120; x < w; x += 260) {
+      g.fillStyle(0x0d1b36, 0.75);
+      g.fillRect(x, 0, 34, h);
+      g.lineStyle(1, PALETTE.NEON_CYAN, 0.16);
+      g.strokeRect(x, 0, 34, h);
+
+      // 装饰窗格
+      g.fillStyle(0x071022, 0.85);
+      g.fillRoundedRect(x + 64, 140, 140, 440, 10);
+      g.lineStyle(1, PALETTE.NEON_CYAN, 0.12);
+      g.strokeRoundedRect(x + 64, 140, 140, 440, 10);
+    }
+
+    // 顶部/底部微弱霓虹氛围线
+    g.lineStyle(2, PALETTE.NEON_CYAN, 0.18);
+    g.lineBetween(0, 42, w, 42);
+    g.lineStyle(2, PALETTE.NEON_MAGENTA, 0.16);
+    g.lineBetween(0, h - 42, w, h - 42);
+  }
+
+  public setGravityDir(gravityDir: GravityDir): void {
+    // 正常重力(+1)时粒子逆重力向上(-1)飘；反转重力(-1)时粒子向下(+1)飘
+    this.targetDriftDir = -gravityDir;
+  }
+
+  public update(dt: number, cameraScrollX: number): void {
+    this.currentDriftDir += (this.targetDriftDir - this.currentDriftDir) * Math.min(1, dt * 8);
+
+    const g = this.particleGfx;
+    g.clear();
+
+    const w = GAME_CONFIG.WIDTH;
+    const h = GAME_CONFIG.HEIGHT;
+
+    for (const d of this.dots) {
+      d.y += d.speed * this.currentDriftDir * dt;
+      // 视差水平流动
+      const px = ((d.x - cameraScrollX * 0.18) % w + w) % w;
+      if (d.y < -10) d.y = h + 10;
+      if (d.y > h + 10) d.y = -10;
+
+      g.fillStyle(d.color, d.alpha);
+      g.fillCircle(px, d.y, d.size);
+
+      // 粒子拖动微光尾丝
+      g.lineStyle(1, d.color, d.alpha * 0.5);
+      g.lineBetween(px, d.y, px, d.y - this.currentDriftDir * d.size * 3.5);
+    }
+  }
+
+  public destroy(): void {
+    this.staticGfx.destroy();
+    this.particleGfx.destroy();
+  }
+}
+
+/**
+ * 绘制静态实验室结构块（暗色装甲 + 霓虹青发光描边 + 内部网格纹理）
+ */
+export function drawSolidBlocks(
+  scene: Phaser.Scene,
+  solids: SolidRect[],
+  tileSize: number
+): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(5);
+
+  for (const s of solids) {
+    const x = s.col * tileSize;
+    const y = s.row * tileSize;
+    const w = s.w * tileSize;
+    const h = s.h * tileSize;
+
+    // 外围柔和霓虹发光层
+    g.lineStyle(6, PALETTE.NEON_CYAN, 0.12);
+    g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+
+    // 装甲本体
+    g.fillStyle(PALETTE.SOLID_FILL, 1);
+    g.fillRect(x, y, w, h);
+
+    // 内部网格刻线
+    g.lineStyle(1, PALETTE.SOLID_INNER, 0.85);
+    for (let cx = x + tileSize; cx < x + w; cx += tileSize) {
+      g.lineBetween(cx, y + 2, cx, y + h - 2);
+    }
+    for (let cy = y + tileSize; cy < y + h; cy += tileSize) {
+      g.lineBetween(x + 2, cy, x + w - 2, cy);
+    }
+
+    // 边角铆钉点缀
+    g.fillStyle(PALETTE.NEON_CYAN, 0.35);
+    for (let c = 0; c < s.w; c++) {
+      for (let r = 0; r < s.h; r++) {
+        if ((c + r) % 2 === 0 && (s.w <= 10 || c % 2 === 0)) {
+          g.fillRect(x + c * tileSize + 5, y + r * tileSize + 5, 3, 3);
+        }
+      }
+    }
+
+    // 主霓虹青边框
+    g.lineStyle(2, PALETTE.NEON_CYAN, 0.92);
+    g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+
+  return g;
+}
+
+/**
+ * 绘制品红发光尖刺阵列
+ */
+export function drawSpikesVisual(
+  scene: Phaser.Scene,
+  spikes: SpikeDef[],
+  tileSize: number
+): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(8);
+
+  for (const sp of spikes) {
+    const count = sp.count ?? 1;
+    for (let i = 0; i < count; i++) {
+      const x = (sp.col + i) * tileSize;
+      const y = sp.row * tileSize;
+
+      // 每个 40px 格内绘制两枚利落的双尖刺
+      const subCount = 2;
+      const subW = tileSize / subCount;
+      for (let k = 0; k < subCount; k++) {
+        const sx = x + k * subW;
+        const baseY = sp.dir === 'up' ? y + tileSize : y;
+        const tipY = sp.dir === 'up' ? y + 10 : y + tileSize - 10;
+        const midX = sx + subW / 2;
+
+        // 外发光
+        g.fillStyle(PALETTE.NEON_MAGENTA, 0.22);
+        g.fillTriangle(sx, baseY, midX, tipY + (sp.dir === 'up' ? -4 : 4), sx + subW, baseY);
+
+        // 主刺体
+        g.fillStyle(0x4b0d2d, 1);
+        g.fillTriangle(sx + 2, baseY, midX, tipY, sx + subW - 2, baseY);
+
+        // 霓虹品红高亮描边
+        g.lineStyle(2, PALETTE.NEON_MAGENTA, 1);
+        g.strokeTriangle(sx + 2, baseY, midX, tipY, sx + subW - 2, baseY);
+
+        // 亮白核心线
+        g.lineStyle(1, 0xffb3d4, 0.85);
+        g.lineBetween(midX, tipY + (sp.dir === 'up' ? 3 : -3), midX, baseY + (sp.dir === 'up' ? -5 : 5));
+      }
+    }
+  }
+
+  return g;
+}
+
+/**
+ * 可收集的能量核心实体
+ */
+export class EnergyCoreVisual {
+  public readonly container: Phaser.GameObjects.Container;
+  public readonly collider: Phaser.Types.Physics.Arcade.ImageWithStaticBody;
+  public readonly id: string;
+  public collected = false;
+  private readonly baseY: number;
+  private readonly ring: Phaser.GameObjects.Graphics;
+  private phase: number;
+
+  constructor(scene: Phaser.Scene, id: string, x: number, y: number, index: number) {
+    this.id = id;
+    this.baseY = y;
+    this.phase = index * 1.4;
+
+    this.collider = scene.physics.add
+      .staticImage(x, y, 'px-blank')
+      .setDisplaySize(28, 28)
+      .setVisible(false);
+    this.collider.refreshBody();
+
+    const outer = scene.add.graphics();
+    outer.fillStyle(PALETTE.NEON_CYAN, 0.16);
+    outer.fillCircle(0, 0, 20);
+
+    this.ring = scene.add.graphics();
+    this.ring.lineStyle(1.6, PALETTE.NEON_CYAN, 0.75);
+    this.ring.strokeCircle(0, 0, 14);
+    this.ring.fillStyle(PALETTE.NEON_AMBER, 1);
+    this.ring.fillCircle(14, 0, 2.5);
+
+    const gem = scene.add.graphics();
+    gem.fillStyle(PALETTE.NEON_CYAN, 0.92);
+    gem.fillPoints(
+      [
+        new Phaser.Geom.Point(0, -11),
+        new Phaser.Geom.Point(9, 0),
+        new Phaser.Geom.Point(0, 11),
+        new Phaser.Geom.Point(-9, 0),
+      ],
+      true
+    );
+    gem.lineStyle(2, 0xffffff, 0.95);
+    gem.strokePoints(
+      [
+        new Phaser.Geom.Point(0, -11),
+        new Phaser.Geom.Point(9, 0),
+        new Phaser.Geom.Point(0, 11),
+        new Phaser.Geom.Point(-9, 0),
+      ],
+      true
+    );
+
+    this.container = scene.add.container(x, y, [outer, this.ring, gem]).setDepth(12);
+  }
+
+  public update(dt: number): void {
+    if (this.collected) return;
+    this.phase += dt * 3.4;
+    this.container.y = this.baseY + Math.sin(this.phase) * 5;
+    this.ring.rotation += dt * 2.2;
+  }
+
+  public collect(scene: Phaser.Scene): void {
+    if (this.collected) return;
+    this.collected = true;
+    this.collider.disableBody(true, true);
+
+    // 拾取爆发粒子
+    const emitter = scene.add.particles(this.container.x, this.container.y, 'particle-glow', {
+      speed: { min: 70, max: 210 },
+      scale: { start: 0.9, end: 0 },
+      alpha: { start: 1, end: 0 },
+      tint: [PALETTE.NEON_CYAN, PALETTE.NEON_AMBER, 0xffffff],
+      lifespan: 320,
+      quantity: 14,
+      emitting: false,
+    });
+    emitter.setDepth(25);
+    emitter.explode(14);
+    scene.time.delayedCall(380, () => emitter.destroy());
+
+    scene.tweens.add({
+      targets: this.container,
+      scaleX: 1.8,
+      scaleY: 1.8,
+      alpha: 0,
+      duration: 180,
+      ease: 'Cubic.Out',
+      onComplete: () => this.container.setVisible(false),
+    });
+  }
+}
+
+/**
+ * 终点舱门视觉特效
+ */
+export class GoalPortalVisual {
+  public readonly container: Phaser.GameObjects.Container;
+  public readonly collider: Phaser.Types.Physics.Arcade.ImageWithStaticBody;
+  private readonly pulseGfx: Phaser.GameObjects.Graphics;
+  private readonly w: number;
+  private readonly h: number;
+  private phase = 0;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number) {
+    this.w = w;
+    this.h = h;
+
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+
+    this.collider = scene.physics.add
+      .staticImage(cx, cy, 'px-blank')
+      .setDisplaySize(w - 10, h - 8)
+      .setVisible(false);
+    this.collider.refreshBody();
+
+    const frame = scene.add.graphics();
+    frame.fillStyle(0x091a2e, 0.85);
+    frame.fillRoundedRect(-w / 2, -h / 2, w, h, 8);
+    frame.lineStyle(3, PALETTE.NEON_CYAN, 1);
+    frame.strokeRoundedRect(-w / 2, -h / 2, w, h, 8);
+
+    // 门框角落品红高光
+    frame.lineStyle(2, PALETTE.NEON_MAGENTA, 0.9);
+    frame.strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
+
+    this.pulseGfx = scene.add.graphics();
+
+    const label = scene.add
+      .text(0, -h / 2 - 18, 'EXIT', {
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: PALETTE.CSS_CYAN,
+        letterSpacing: 3,
+      })
+      .setOrigin(0.5);
+
+    this.container = scene.add.container(cx, cy, [frame, this.pulseGfx, label]).setDepth(10);
+  }
+
+  public update(dt: number): void {
+    this.phase += dt * 4;
+    const g = this.pulseGfx;
+    g.clear();
+
+    const alpha = 0.2 + 0.14 * Math.sin(this.phase);
+    g.fillStyle(PALETTE.NEON_CYAN, alpha);
+    g.fillRect(-this.w / 2 + 10, -this.h / 2 + 10, this.w - 20, this.h - 20);
+
+    // 流动的向右能量光波纹
+    const offset = ((this.phase * 14) % 24) - 12;
+    g.lineStyle(2, 0xffffff, 0.55);
+    g.beginPath();
+    g.moveTo(offset - 8, -16);
+    g.lineTo(offset + 6, 0);
+    g.lineTo(offset - 8, 16);
+    g.strokePath();
+  }
+}

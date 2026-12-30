@@ -1,0 +1,30 @@
+# Dependencies & build
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Host home-directory dotfiles (excluded so repo stays clean)
+/.android/
+/.gradle/
+/.gemini/
+/.cache/
+/.config/
+/.local/
+/.npm/
+/.bun/
+/.ssh/
+/.gnupg/
+/.bash_logout
+/.bashrc
+/.profile
+/.bash_history
+/upload/

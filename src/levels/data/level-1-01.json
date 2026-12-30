@@ -1,0 +1,55 @@
+{
+  "id": "1-01",
+  "chapter": 1,
+  "index": 1,
+  "name": "重力校准通道",
+  "subtitle": "阶段 1 核心手感测试关 · 空格 / ↑ / 点击翻转重力",
+  "tileSize": 40,
+  "widthCols": 64,
+  "heightRows": 18,
+  "targetTime": 9.2,
+  "spawn": {
+    "col": 2.5,
+    "row": 16.5,
+    "gravityDir": 1
+  },
+  "goal": {
+    "col": 60,
+    "row": 14,
+    "w": 2,
+    "h": 3
+  },
+  "solids": [
+    { "col": 0, "row": 0, "w": 1, "h": 18 },
+    { "col": 63, "row": 0, "w": 1, "h": 18 },
+
+    { "col": 1, "row": 0, "w": 34, "h": 1 },
+    { "col": 40, "row": 0, "w": 23, "h": 1 },
+
+    { "col": 1, "row": 17, "w": 22, "h": 1 },
+    { "col": 29, "row": 17, "w": 34, "h": 1 },
+
+    { "col": 24, "row": 1, "w": 5, "h": 2 },
+    { "col": 48, "row": 9, "w": 7, "h": 1 }
+  ],
+  "spikes": [
+    { "col": 9, "row": 16, "dir": "up", "count": 2 },
+    { "col": 17, "row": 1, "dir": "down", "count": 2 },
+    { "col": 32, "row": 1, "dir": "down", "count": 2 },
+    { "col": 44, "row": 16, "dir": "up", "count": 2 },
+    { "col": 51, "row": 1, "dir": "down", "count": 2 }
+  ],
+  "cores": [
+    { "id": "c1", "col": 13.5, "row": 2.0 },
+    { "id": "c2", "col": 26.5, "row": 4.0 },
+    { "id": "c3", "col": 51.5, "row": 8.0 }
+  ],
+  "lasers": [],
+  "switches": [],
+  "doors": [],
+  "gravityFields": [],
+  "movingPlatforms": [],
+  "conveyors": [],
+  "drones": [],
+  "fragileFloors": []
+}
