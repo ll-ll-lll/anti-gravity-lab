@@ -553,6 +553,8 @@ export class GameScene extends Phaser.Scene {
         this.player.collider.y += mp.lastDeltaY;
         body.y += mp.lastDeltaY;
         body.prev.y += mp.lastDeltaY;
+        body.prevFrame.y += mp.lastDeltaY;
+        body.updateCenter();
         playerBox = {
           left: body.left,
           right: body.right,
@@ -658,24 +660,22 @@ export class GameScene extends Phaser.Scene {
         soundEngine.playPortal();
         const nx = portal.exitCenter.x;
         const ny = portal.exitCenter.y;
-        const hw = GAME_CONFIG.PLAYER_WIDTH / 2;
-        const hh = GAME_CONFIG.PLAYER_HEIGHT / 2;
-        this.player.collider.setPosition(nx, ny);
-        body.position.set(nx - hw, ny - hh);
-        body.prev.set(nx - hw, ny - hh);
+        // 必须使用 body.reset(nx, ny) 同步更新 position/prev/prevFrame/autoFrame/center，
+        // 避免 Phaser Arcade Body.postUpdate() 用旧 prevFrame 二次叠加瞬移位移导致飞出边界死亡
+        body.reset(nx, ny);
         this.player.clearTrail();
 
         if (portal.def.flipGravity) {
           this.gravityDir = this.gravityDir === 1 ? -1 : 1;
           this.flipCooldownTimer = 0.12;
-          body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
-          body.setVelocityY(this.gravityDir * GAME_CONFIG.FLIP_INITIAL_VY);
           this.player.onFlip(this.gravityDir);
           this.bg.setGravityDir(this.gravityDir);
           gameHudDom.setGravity(this.gravityDir, 0.5);
-        } else {
-          body.setVelocityY(0);
         }
+        body.setGravityY(this.gravityDir * GAME_CONFIG.GRAVITY_Y);
+        body.setVelocityX(targetSpeedX);
+        body.setVelocityY(portal.def.flipGravity ? this.gravityDir * GAME_CONFIG.FLIP_INITIAL_VY : 0);
+
         playerBox = {
           left: body.left,
           right: body.right,
